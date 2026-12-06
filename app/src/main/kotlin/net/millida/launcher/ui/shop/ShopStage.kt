@@ -142,12 +142,12 @@ private fun StageTab.label(): String = when (this) {
 }
 
 /** One stage card: a fixed width, the full height of the row, scrolls up inside only when it is taller than the row. */
-private class StageCard(val key: String, val width: Dp, val content: @Composable () -> Unit)
+private class StageCard(val key: String, val width: Dp, val fill: Boolean = false, val content: @Composable (Modifier) -> Unit)
 
 private val PACK_W = 132.dp
 private val SALE_W = 172.dp
 private val SET_W = 200.dp
-private val CASE_W = 190.dp
+private val CASE_W = 210.dp
 private val SHARD_W = 132.dp
 private val BLOCK_W = 330.dp
 private val PASS_W = 560.dp
@@ -173,6 +173,8 @@ internal fun ShopStage(
     val tab = StageTab.entries.firstOrNull { it.name == tabName } ?: StageTab.RUBIES
     val shopModel = model.shop
     val refresh = { shopModel.retry(ShopSection.STORE) }
+    val elfLetter = model.elfLetter.state.collectAsStateWithLifecycle().value.letter
+    LaunchedEffect(tab) { if (tab == StageTab.BONUSES && elfLetter == null) model.elfLetter.refresh() }
 
     val cards: List<StageCard> = when (tab) {
         StageTab.RUBIES -> buildList {
@@ -205,6 +207,7 @@ internal fun ShopStage(
                         art = if (pack == starter) STARTER_ART else packArtAt(list.indexOf(pack).coerceAtLeast(0), list.size),
                         busy = shop.isBusy("pack:" + pack.code),
                         onBuy = { acts.onPack(pack) },
+                        modifier = Modifier.padding(top = PACK_RIBBON_RISE),
                     )
                 })
             }
@@ -261,7 +264,7 @@ internal fun ShopStage(
         StageTab.BONUSES -> buildList {
             val eventAchievements = shop.progress.data?.achievements.orEmpty().filter { it.group == "newyear" }
             if (eventAchievements.isNotEmpty()) add(StageCard("ny-achievements", BLOCK_W) { EventAchievementsCard(eventAchievements) })
-            add(StageCard("elf-letter", BLOCK_W) { ElfLetterCard(model = model.elfLetter, onOpen = { model.elfLetter.openSheet() }) })
+            if (elfLetter.invites) add(StageCard("elf-letter", BLOCK_W) { ElfLetterCard(model = model.elfLetter, onOpen = { model.elfLetter.openSheet() }) })
             when (val weekly = shop.weekly.data) {
                 is WeeklyAny.Path -> add(StageCard("weekly", BLOCK_W) { WeeklyPathCard(weekly.path, weeklyActs(shop, model)) })
                 is WeeklyAny.Parcel -> add(StageCard("weekly", BLOCK_W) { WeeklyParcelCard(weekly.parcel, weeklyActs(shop, model)) })
@@ -315,7 +318,7 @@ internal fun ShopStage(
                 add(StageCard("cases-wait", BLOCK_W) { MSkeleton(height = 240.dp) })
             } else {
                 data.cases.forEach { case ->
-                    add(StageCard("case-" + case.id, CASE_W) { CaseCard(case, case.id == data.freeCaseId, acts.cases) })
+                    add(StageCard("case-" + case.id, CASE_W, fill = true) { fit -> CaseCard(case, case.id == data.freeCaseId, acts.cases, fit) })
                 }
             }
         }
@@ -356,8 +359,11 @@ internal fun ShopStage(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             items(cards, key = { it.key }, contentType = { it.key.substringBefore('-') }) { card ->
-                Box(Modifier.width(card.width).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                    Column(Modifier.verticalScroll(rememberScrollState())) { card.content() }
+                BoxWithConstraints(Modifier.width(card.width).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    val row = maxHeight
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        card.content(if (card.fill) Modifier.heightIn(min = row) else Modifier)
+                    }
                 }
             }
         }

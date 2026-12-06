@@ -408,10 +408,13 @@ internal fun fragmentWord(count: Long): String = plural(count, tr("фрагме�
 
 internal fun chestWord(count: Long): String = plural(count, tr("сундук"), tr("сундука"), tr("сундуков"))
 
+private const val NO_BREAK_SPACE = '\u00A0'
+
 internal fun rubles(kopecks: Long): String {
     val whole = kopecks / 100
     val rest = abs(kopecks % 100)
-    return if (rest == 0L) "${groupDigits(whole)} ₽" else "${groupDigits(whole)},${rest.toString().padStart(2, '0')} ₽"
+    val amount = if (rest == 0L) "${groupDigits(whole)} ₽" else "${groupDigits(whole)},${rest.toString().padStart(2, '0')} ₽"
+    return amount.replace(' ', NO_BREAK_SPACE)
 }
 
 internal fun kopecksForRubies(rubies: Long): Long = (rubies * 100 + 6) / 7

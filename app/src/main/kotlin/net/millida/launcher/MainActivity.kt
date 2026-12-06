@@ -116,6 +116,7 @@ import net.millida.launcher.ui.FriendsScreen
 import net.millida.launcher.ui.HomeScreen
 import net.millida.launcher.ui.HostingManageScreen
 import net.millida.launcher.ui.HostingScreen
+import net.millida.launcher.ui.MilliHost
 import net.millida.launcher.ui.RemoteScreen
 import net.millida.launcher.ui.LocalModalStack
 import net.millida.launcher.ui.LocalWideBack
@@ -661,7 +662,7 @@ private fun ScreenFor(screen: Screen, state: UiState, model: LauncherViewModel) 
         Screen.SERVERS -> ServersScreen(state, model)
         Screen.CATALOG ->
             if (state.remoteUi && !state.nativeCatalog) {
-                RemoteScreen("catalog", model) { CatalogScreen(state, model) }
+                RemoteScreen("catalog", model, overlay = { MilliHost(state, model) }) { CatalogScreen(state, model) }
             } else {
                 CatalogScreen(state, model)
             }

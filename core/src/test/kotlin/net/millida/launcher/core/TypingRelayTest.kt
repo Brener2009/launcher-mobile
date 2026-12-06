@@ -37,4 +37,19 @@ class TypingRelayTest {
         assertEquals(ANCHOR, TypingRelay.shown(""))
         assertEquals(ANCHOR + "play.millida.net", TypingRelay.shown("play.millida.net"))
     }
+
+    @Test
+    fun `a bar that starts over types only the new text`() {
+        val step = TypingRelay.step("", "hello")
+        assertEquals(0, step.backspaces)
+        assertEquals("hello", step.typed)
+    }
+
+    @Test
+    fun `a stale draft would erase what the player picked in the game`() {
+        // Why the bar must be cleared on every close: left over, it turns the next edit into Backspaces.
+        val step = TypingRelay.step("old message", "new")
+        assertEquals(11, step.backspaces)
+        assertEquals("new", step.typed)
+    }
 }

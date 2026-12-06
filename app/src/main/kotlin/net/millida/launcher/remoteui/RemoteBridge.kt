@@ -43,6 +43,7 @@ class RemoteBridge(
             "crash" -> onFail(true, args.str("why"))
             "navigate" -> model.navigateFromRemote(args.str("path"))
             "openExternal" -> model.openExternalFromRemote(args.str("url"))
+            "aiBuilder" -> model.milli.open()
             "toast" -> model.toastFromRemote(args.str("message").take(300), args.str("kind") == "error")
             "api", "install", "join", "profiles" -> {
                 if (id == null) return

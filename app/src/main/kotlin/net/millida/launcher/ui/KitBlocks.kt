@@ -64,7 +64,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -1285,6 +1287,7 @@ private fun SectionChip(text: String, icon: MillidaIcon?, on: Boolean, onClick: 
 }
 
 /** A section's head in the desktop shop's feed (`sv-sec > .sh-head`): a big title and, on the right, its timer or action. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MSecHead(
     title: String,
@@ -1293,29 +1296,41 @@ fun MSecHead(
     aside: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = millida
-    Row(
+    Box(
         modifier
             .fillMaxWidth()
             .heightIn(min = 44.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.CenterStart,
     ) {
-        Row(
-            Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = TitleThenAside,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            if (icon != null) MIcon(icon, size = 22.dp, color = colors.fg)
-            Text(
-                title,
-                style = MillidaType.sectionTitle.copy(fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.02).em),
-                color = colors.fg,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                Modifier.align(Alignment.CenterVertically),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (icon != null) MIcon(icon, size = 22.dp, color = colors.fg)
+                Text(
+                    title,
+                    style = MillidaType.sectionTitle.copy(fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.02).em),
+                    color = colors.fg,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Row(Modifier.align(Alignment.CenterVertically), verticalAlignment = Alignment.CenterVertically, content = aside)
         }
-        aside()
     }
+}
+
+private object TitleThenAside : Arrangement.Horizontal {
+    override val spacing = 10.dp
+
+    override fun Density.arrange(totalSize: Int, sizes: IntArray, layoutDirection: LayoutDirection, outPositions: IntArray) =
+        with(Arrangement.SpaceBetween) { arrange(totalSize, sizes, layoutDirection, outPositions) }
 }
 
 /**

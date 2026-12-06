@@ -484,6 +484,15 @@ fun GameHostScreen(
         }
 
         if (typing && playing) {
+            // However the bar closes (Back, the keyboard button, the game stopping), it leaves
+            // nothing behind: a stale draft would be replayed as Backspaces and duplicate text
+            // in the game's field after the player picked a hint there by hand.
+            DisposableEffect(Unit) {
+                onDispose {
+                    draft = ""
+                    bar = emptyBar()
+                }
+            }
             Row(
                 Modifier
                     .align(Alignment.BottomCenter)

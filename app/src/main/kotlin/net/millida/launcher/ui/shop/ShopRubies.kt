@@ -83,6 +83,8 @@ internal object PlusPass {
 
 private const val EXAMPLE_PRICE = 1000L
 
+internal val PACK_RIBBON_RISE = 8.dp
+
 internal fun tierPct(tier: PlusTier): Int = if (tier == PlusTier.DIAMOND) PlusPass.DIAMOND_PCT else PlusPass.PLUS_PCT
 
 /** The subscription's price in rubles, "" while the status has not come. */
@@ -494,7 +496,7 @@ internal fun PackTile(
             Box(
                 Modifier
                     .align(Alignment.TopCenter)
-                    .offset(y = (-8).dp)
+                    .offset(y = -PACK_RIBBON_RISE)
                     .pixelSurface(Rarity.LEGENDARY.color, MillidaCut.badge)
                     .padding(horizontal = 7.dp, vertical = 3.dp),
             ) {

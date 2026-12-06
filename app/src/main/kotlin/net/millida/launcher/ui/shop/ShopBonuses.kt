@@ -178,7 +178,7 @@ private fun PlaySlotView(
                 MillidaCut.plate,
                 if (ready) PixelFrame(outline = colors.accent, outlineWidth = 2.dp) else colors.plateFrame(),
             )
-            .padding(8.dp),
+            .padding(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -202,6 +202,7 @@ private fun PlaySlotView(
                     style = MillidaType.small.copy(fontWeight = FontWeight.Bold),
                     color = colors.fgMuted,
                     textAlign = TextAlign.Center,
+                    minLines = 2,
                     maxLines = 2,
                 )
                 MProgressBar(if (next && left != null) (1f - left / HOUR_S.toFloat()).coerceIn(0f, 1f) else 0f)

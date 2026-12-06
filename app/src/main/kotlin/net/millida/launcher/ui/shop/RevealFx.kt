@@ -24,6 +24,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.ContentScale
@@ -110,23 +112,38 @@ internal fun RevealRays(tone: Color, modifier: Modifier = Modifier, scale: Float
     } else {
         rememberInfiniteTransition(label = "rays").animateFloat(0f, 1f, infiniteRepeatable(tween(200_000, easing = LinearEasing)), label = "rays-spin")
     }
-    Canvas(modifier) {
-        val c = center(size)
-        val k = scale * density
-        val turn = (spin?.value ?: 0f) * 200f
-        val glowR = 260f * 1.41421f * k
-        drawCircle(
-            Brush.radialGradient(0f to tone.copy(alpha = 0.42f), 0.62f to tone.copy(alpha = 0f), center = c, radius = glowR),
-            radius = glowR,
-            center = c,
-        )
-        val aR = 620f * 1.41421f * k
-        val aBrush = Brush.radialGradient(0f to tone.copy(alpha = 0.36f), 0.16f to tone.copy(alpha = 0.36f), 0.66f to tone.copy(alpha = 0f), center = c, radius = aR)
-        wedges(c, aR * 0.66f, 0f, 9f, 22.5f, turn / 25f * 360f, aBrush)
-        val bR = 520f * 1.41421f * k
-        val white = MillidaPixel.white
-        val bBrush = Brush.radialGradient(0f to white.copy(alpha = 0.14f), 0.12f to white.copy(alpha = 0.14f), 0.58f to white.copy(alpha = 0f), center = c, radius = bR)
-        wedges(c, bR * 0.58f, 11f, 4f, 30f, -turn / 40f * 360f, bBrush)
+    val turn = { (spin?.value ?: 0f) * 200f }
+    Box(modifier) {
+        Canvas(Modifier.matchParentSize()) {
+            val c = center(size)
+            val glowR = 260f * 1.41421f * scale * density
+            drawCircle(
+                Brush.radialGradient(0f to tone.copy(alpha = 0.42f), 0.62f to tone.copy(alpha = 0f), center = c, radius = glowR),
+                radius = glowR,
+                center = c,
+            )
+        }
+        Canvas(Modifier.matchParentSize().turning(center) { turn() / 25f * 360f }) {
+            val c = center(size)
+            val aR = 620f * 1.41421f * scale * density
+            val aBrush = Brush.radialGradient(0f to tone.copy(alpha = 0.36f), 0.16f to tone.copy(alpha = 0.36f), 0.66f to tone.copy(alpha = 0f), center = c, radius = aR)
+            wedges(c, aR * 0.66f, 0f, 9f, 22.5f, 0f, aBrush)
+        }
+        Canvas(Modifier.matchParentSize().turning(center) { -turn() / 40f * 360f }) {
+            val c = center(size)
+            val bR = 520f * 1.41421f * scale * density
+            val white = MillidaPixel.white
+            val bBrush = Brush.radialGradient(0f to white.copy(alpha = 0.14f), 0.12f to white.copy(alpha = 0.14f), 0.58f to white.copy(alpha = 0f), center = c, radius = bR)
+            wedges(c, bR * 0.58f, 11f, 4f, 30f, 0f, bBrush)
+        }
+    }
+}
+
+private fun Modifier.turning(center: (Size) -> Offset, degrees: () -> Float): Modifier = graphicsLayer {
+    rotationZ = degrees()
+    if (size.width > 0f && size.height > 0f) {
+        val pivot = center(size)
+        transformOrigin = TransformOrigin(pivot.x / size.width, pivot.y / size.height)
     }
 }
 

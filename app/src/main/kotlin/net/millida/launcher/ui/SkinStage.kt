@@ -5,6 +5,7 @@ import android.graphics.LightingColorFilter
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.util.Log
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -32,11 +33,15 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.withContext
 import net.millida.launcher.core.cosmetics.CosmeticAnchor
 import net.millida.launcher.core.cosmetics.CosmeticAnimation
 import net.millida.launcher.core.cosmetics.CosmeticCover
@@ -122,8 +127,47 @@ fun SkinStage(
     }
     val touch = if (interactive) Modifier.stageGestures(motion, tap) else Modifier
 
+    var frame by remember { mutableStateOf(IntSize.Zero) }
+    var still by remember(snapshotKey) { mutableStateOf<Bitmap?>(null) }
+    if (frozen) {
+        LaunchedEffect(snapshotKey, frame, slim, skin, cape, pose, silhouette, outfit, pieceTextures) {
+            if (frame.width < 1 || frame.height < 1) return@LaunchedEffect
+            val cell = "$snapshotKey|${frame.width}x${frame.height}|$slim"
+            StageSnapshots[cell]?.let {
+                still = it
+                return@LaunchedEffect
+            }
+            val settled = skin is TextureLoad.Ready && outfit?.pieces.orEmpty().all { it.textureUrl in pieceTextures }
+            val drawn = withContext(StillDispatcher) {
+                runCatching {
+                    Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888).also { bitmap ->
+                        renderer.render(
+                            canvas = android.graphics.Canvas(bitmap),
+                            width = frame.width.toFloat(),
+                            height = frame.height.toFloat(),
+                            skin = skin,
+                            cape = cape,
+                            stance = pose,
+                            time = pose.restTime(),
+                            motion = motion,
+                            slim = slim,
+                            silhouette = silhouette,
+                            roomy = roomy,
+                            outfit = outfit,
+                            outfitTime = 0f,
+                            pieceTextures = pieceTextures,
+                        )
+                    }
+                }.onFailure { Log.w(STILL_LOG_TAG, "shelf figure: ${it.message}") }.getOrNull()
+            } ?: return@LaunchedEffect
+            if (settled) StageSnapshots[cell] = drawn
+            still = drawn
+        }
+    }
+
     Canvas(
         modifier
+            .then(if (frozen) Modifier.onSizeChanged { frame = it } else Modifier)
             .background(background)
             .then(if (clipToFrame) Modifier.clipToBounds() else Modifier)
             .then(watched)
@@ -131,34 +175,8 @@ fun SkinStage(
     ) {
         motion.frame.longValue
         val time = if (animatePose) motion.clock else pose.restTime()
-        val wanted = outfit?.pieces.orEmpty().map { it.textureUrl }.toSet()
-        val settled = frozen && skin is TextureLoad.Ready && wanted.all { it in pieceTextures }
-        val cell = if (settled) "$snapshotKey|${size.width.toInt()}x${size.height.toInt()}|$slim" else null
-        val still = cell?.let { StageSnapshots[it] }
-            ?: cell?.takeIf { size.width >= 1f && size.height >= 1f }?.let { id ->
-                runCatching {
-                    val bitmap = Bitmap.createBitmap(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-                    renderer.render(
-                        canvas = android.graphics.Canvas(bitmap),
-                        width = size.width,
-                        height = size.height,
-                        skin = skin,
-                        cape = cape,
-                        stance = pose,
-                        time = time,
-                        motion = motion,
-                        slim = slim,
-                        silhouette = silhouette,
-                        roomy = roomy,
-                        outfit = outfit,
-                        outfitTime = 0f,
-                        pieceTextures = pieceTextures,
-                    )
-                    bitmap
-                }.getOrNull()?.also { StageSnapshots[id] = it }
-            }
-        if (still != null) {
-            drawIntoCanvas { canvas -> canvas.nativeCanvas.drawBitmap(still, 0f, 0f, null) }
+        if (frozen) {
+            still?.let { bitmap -> drawIntoCanvas { canvas -> canvas.nativeCanvas.drawBitmap(bitmap, 0f, 0f, null) } }
             return@Canvas
         }
         drawIntoCanvas { canvas ->
@@ -181,6 +199,9 @@ fun SkinStage(
         }
     }
 }
+
+private val StillDispatcher = Dispatchers.Default.limitedParallelism(1)
+private const val STILL_LOG_TAG = "SkinStage"
 
 /** Rendered shelf figures, newest kept: scrolling a card back into view blits instead of re-rendering. */
 private object StageSnapshots {

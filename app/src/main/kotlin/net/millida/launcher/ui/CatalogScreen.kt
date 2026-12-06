@@ -140,7 +140,6 @@ fun CatalogScreen(state: UiState, model: LauncherViewModel, modifier: Modifier =
             then()
         }
     }
-    val milliState = model.milli.state.collectAsStateWithLifecycle().value
 
     val nearEnd by remember(listState) {
         derivedStateOf {
@@ -240,10 +239,12 @@ fun CatalogScreen(state: UiState, model: LauncherViewModel, modifier: Modifier =
         )
     }
     val aiRow: @Composable () -> Unit = {
-        MListRow(
-            title = tr("Собрать с Милли"),
-            icon = MIcons.sparkle,
+        MSecondaryButton(
+            tr("Собрать с ИИ"),
             onClick = { model.milli.open() },
+            modifier = Modifier.fillMaxWidth(),
+            icon = MIcons.sparkle,
+            size = MButtonSize.Small,
         )
     }
     val favourites: LazyListScope.() -> Unit = {
@@ -545,19 +546,7 @@ fun CatalogScreen(state: UiState, model: LauncherViewModel, modifier: Modifier =
         )
     }
 
-    if (milliState.open) {
-        MilliSheet(
-            milli = model.milli,
-            state = milliState,
-            signedIn = state.millidaSignedIn,
-            job = cs.modpack?.takeIf { it.key.startsWith(AiBuilderModel.JOB_PREFIX) },
-            onSignIn = model::loginMillida,
-            onPlus = {
-                model.milli.close()
-                model.open(Screen.PLUS)
-            },
-        )
-    }
+    MilliHost(state, model)
 
     if (ms.purchasesOpen) {
         PurchasesSheet(
@@ -590,6 +579,25 @@ fun CatalogScreen(state: UiState, model: LauncherViewModel, modifier: Modifier =
                 catalog.remove(item)
             },
             onDismiss = { removing = null },
+        )
+    }
+}
+
+@Composable
+internal fun MilliHost(state: UiState, model: LauncherViewModel) {
+    val milliState = model.milli.state.collectAsStateWithLifecycle().value
+    val catalog = model.catalogModel.state.collectAsStateWithLifecycle().value
+    if (milliState.open) {
+        MilliSheet(
+            milli = model.milli,
+            state = milliState,
+            signedIn = state.millidaSignedIn,
+            job = catalog.modpack?.takeIf { it.key.startsWith(AiBuilderModel.JOB_PREFIX) },
+            onSignIn = model::loginMillida,
+            onPlus = {
+                model.milli.close()
+                model.open(Screen.PLUS)
+            },
         )
     }
 }
@@ -817,7 +825,7 @@ private fun WideCatalog(
                 if (searchable) scopeLine()
                 if (foreign) sources()
                 filters()
-                if (modpacks) aiRow()
+                if (modpacks && !compact) aiRow()
                 MSecondaryButton(
                     tr("Выложить своё"),
                     onClick = onPublish,
@@ -846,13 +854,19 @@ private fun WideCatalog(
                             )
                         }
                         if (compact) {
-                            MChip(
-                                text = tr("Фильтры"),
-                                selected = asideOpen,
-                                onClick = { asideOpen = !asideOpen },
-                                icon = MIcons.filter,
-                                count = activeFilters.takeIf { it > 0 },
-                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                MChip(
+                                    text = tr("Фильтры"),
+                                    selected = asideOpen,
+                                    onClick = { asideOpen = !asideOpen },
+                                    icon = MIcons.filter,
+                                    count = activeFilters.takeIf { it > 0 },
+                                )
+                                if (modpacks) Box(Modifier.weight(1f)) { aiRow() }
+                            }
                         }
                         if (searchable) searchField()
                     }

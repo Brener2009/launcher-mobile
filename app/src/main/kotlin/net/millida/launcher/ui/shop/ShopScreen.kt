@@ -11,6 +11,7 @@ import net.millida.launcher.ui.MButtonSize
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import net.millida.launcher.ui.shop.chest.ChestLive
 import net.millida.launcher.ui.Rarity
 import net.millida.launcher.ui.MillidaIcon
@@ -87,6 +88,7 @@ import net.millida.launcher.core.rubies.trendCodes
 import net.millida.launcher.ui.LocalWideLayout
 import net.millida.launcher.ui.MBadge
 import net.millida.launcher.ui.effectiveScreenHeightDp
+import net.millida.launcher.ui.LocalCompactUi
 import net.millida.launcher.ui.effectiveScreenWidthDp
 import net.millida.launcher.ui.MBalanceBadge
 import net.millida.launcher.ui.MBottomSheet
@@ -122,11 +124,14 @@ import java.time.format.DateTimeFormatter
 private const val KEY_RUBIES = "rubies-head"
 private const val KEY_PASS = "pass-head"
 private const val SHARD_ITEMS = 6
+private const val SHARD_COLUMNS = 6
 private const val PLAY_POLL_MS = 60_000L
 private val PACK_CELL = 150.dp
 private val CASE_CELL = 170.dp
 private val SHARD_CELL = 130.dp
 private val STORE_WAIT_HEIGHT = 240.dp
+private const val BUY_ART_SHARE = 0.45f
+private const val BUY_ART_SHARE_COMPACT = 0.3f
 private val UNTIL_ZONE: ZoneId = ZoneId.of("Europe/Moscow")
 private val UNTIL: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM").withZone(UNTIL_ZONE)
 private val UNTIL_WITH_YEAR: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy").withZone(UNTIL_ZONE)
@@ -720,7 +725,7 @@ private fun LazyListScope.shopFeed(
     if (workshop != null && offers.isNotEmpty()) {
         slot(feed, "shards-head") { MSecHead(tr("За осколки"), Modifier.animateItem()) }
         slot(feed, "shards") {
-            ShardsGrid(offers, workshop.shards, workshop.fragments, columnsOf(SHARD_CELL, 6), shop::isBusy, acts, Modifier.animateItem())
+            ShardsGrid(offers, workshop.shards, workshop.fragments, shop::isBusy, acts, Modifier.animateItem())
         }
     }
 
@@ -813,27 +818,29 @@ private fun ShardsGrid(
     offers: List<WorkshopOffer>,
     shards: Long,
     started: List<WorkshopFragment>,
-    columns: Int,
     isBusy: (String) -> Boolean,
     acts: ShopActs,
     modifier: Modifier = Modifier,
 ) {
     val progress = started.associateBy { it.item.code }
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        offers.chunked(columns).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { offer ->
-                    ShardTile(
-                        offer,
-                        shards,
-                        isBusy("craft:" + offer.item.code),
-                        onCraft = { acts.onCraft(offer) },
-                        modifier = Modifier.weight(1f),
-                        progress = progress[offer.item.code],
-                        onFinish = acts.onFinish,
-                    )
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val columns = (maxWidth / SHARD_CELL).toInt().coerceIn(2, SHARD_COLUMNS)
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            offers.chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { offer ->
+                        ShardTile(
+                            offer,
+                            shards,
+                            isBusy("craft:" + offer.item.code),
+                            onCraft = { acts.onCraft(offer) },
+                            modifier = Modifier.weight(1f),
+                            progress = progress[offer.item.code],
+                            onFinish = acts.onFinish,
+                        )
+                    }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
-                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -856,7 +863,15 @@ internal fun ShardTile(
             PlayerShot(listOf(offer.item), rarity?.color ?: colors.accent, Modifier.fillMaxWidth().aspectRatio(0.75f).pixelSurface(colors.inset, MillidaCut.control)) {
                 ItemArt(offer.item, side = 84.dp)
             }
-            Text(offer.item.name, style = MillidaType.small.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = colors.fg, maxLines = 1)
+            Text(
+                offer.item.name,
+                modifier = Modifier.fillMaxWidth(),
+                style = MillidaType.small.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+                color = colors.fg,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             PriceButton(offer.cost, 0, shards, busy, onClick = onCraft, shards = true)
             // A started item shows its bar and can be finished for rubies (desktop 17.11.2026:
             // «осколки списались, кигуруми нет» — the exchange gives half of the fragments).
@@ -943,7 +958,8 @@ private fun BuySheet(
     val colors = millida
     MBottomSheet(onDismiss = onDismiss) {
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            val height = minOf(280.dp, maxWidth * 4f / 3f, (effectiveScreenHeightDp() * 0.45f).dp)
+            val share = if (LocalCompactUi.current) BUY_ART_SHARE_COMPACT else BUY_ART_SHARE
+            val height = minOf(280.dp, maxWidth * 4f / 3f, (effectiveScreenHeightDp() * share).dp)
             Box(
                 Modifier
                     .height(height)

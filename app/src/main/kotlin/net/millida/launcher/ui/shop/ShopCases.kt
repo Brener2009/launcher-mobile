@@ -210,6 +210,7 @@ internal fun CaseCard(case: ShopCase, free: Boolean, acts: CaseActs, modifier: M
         GuaranteeChip(case)
         Text(case.title, style = MillidaType.rowTitle.copy(fontWeight = FontWeight.Black), color = colors.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
         PityBar(case)
+        Spacer(Modifier.weight(1f))
         when {
             done -> MPrimaryButton(tr("Всё собрано"), onClick = {}, modifier = Modifier.fillMaxWidth(), enabled = false, icon = MIcons.check, size = MButtonSize.Small)
             free -> MPrimaryButton(
@@ -221,15 +222,6 @@ internal fun CaseCard(case: ShopCase, free: Boolean, acts: CaseActs, modifier: M
                 enabled = !acts.busy,
             )
             else -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                PriceButton(
-                    case.price,
-                    if (case.basePrice > case.price) case.basePrice else 0L,
-                    wallet,
-                    busy = false,
-                    onClick = { acts.onOpen(case, CaseMode.ONE) },
-                    shards = case.paidInShards,
-                    enabled = !acts.busy,
-                )
                 val multi = case.multi
                 if (multi != null && multi.count > 1) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -247,6 +239,15 @@ internal fun CaseCard(case: ShopCase, free: Boolean, acts: CaseActs, modifier: M
                         )
                     }
                 }
+                PriceButton(
+                    case.price,
+                    if (case.basePrice > case.price) case.basePrice else 0L,
+                    wallet,
+                    busy = false,
+                    onClick = { acts.onOpen(case, CaseMode.ONE) },
+                    shards = case.paidInShards,
+                    enabled = !acts.busy,
+                )
             }
         }
     }

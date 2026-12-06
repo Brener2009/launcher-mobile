@@ -223,12 +223,14 @@ fun ElfLetterSheet(model: ElfLetterModel, catalog: List<CosmeticItem>, onDismiss
     }
 }
 
+internal val ElfLetter?.invites: Boolean get() = this != null && open && sent == null
+
 /** Карточка в ленте магазина: только пока письмо открыто и ещё не отправлено. */
 @Composable
 fun ElfLetterCard(model: ElfLetterModel, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val letter = model.state.collectAsState().value.letter
     LaunchedEffect(Unit) { if (letter == null) model.refresh() }
-    if (letter == null || !letter.open || letter.sent != null) return
+    if (letter == null || !letter.invites) return
     MCard(modifier = modifier.fillMaxWidth(), onClick = onOpen, contentPadding = 14.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             MIcon(MIcons.gift, size = 36.dp, color = millida.accentText)

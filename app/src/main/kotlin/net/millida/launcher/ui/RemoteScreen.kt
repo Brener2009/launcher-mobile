@@ -65,7 +65,7 @@ fun remoteUiSupported(): Boolean = WebViewFeature.isFeatureSupported(WebViewFeat
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun RemoteScreen(screen: String, model: LauncherViewModel, fallback: @Composable () -> Unit) {
+fun RemoteScreen(screen: String, model: LauncherViewModel, overlay: @Composable () -> Unit = {}, fallback: @Composable () -> Unit) {
     val context = LocalContext.current
     val remote = remember { RemoteUi.get(context) }
     var phase by remember(screen) { mutableStateOf(if (remoteUiSupported()) Phase.LOADING else Phase.FAILED) }
@@ -103,6 +103,8 @@ fun RemoteScreen(screen: String, model: LauncherViewModel, fallback: @Composable
         fallback()
         return
     }
+
+    overlay()
 
     Box(Modifier.fillMaxSize().background(RemoteBg).padding(horizontal = 12.dp).navigationBarsPadding()) {
         version?.let { v ->

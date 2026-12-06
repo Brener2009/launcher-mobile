@@ -70,6 +70,7 @@ const bridge = {
   install: (item, target) => call('install', { item, target: target || null }),
   join: (server) => call('join', { server }),
   profiles: () => call('profiles', {}),
+  openAiBuilder: () => tell('aiBuilder', {}),
   openExternal: (url) => tell('openExternal', { url: String(url) }),
   toast: (message, kind) => tell('toast', { message: String(message).slice(0, 300), kind: kind || 'info' }),
   // upload is absent on purpose: the module treats a launcher without it as an old one.

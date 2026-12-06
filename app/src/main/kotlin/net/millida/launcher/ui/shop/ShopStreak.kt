@@ -282,6 +282,7 @@ private fun StepCard(
             list.joinToString(" + ") { it.item?.name?.takeIf { name -> name.isNotBlank() } ?: it.label() },
             style = MillidaType.small,
             color = colors.fg,
+            minLines = 2,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
