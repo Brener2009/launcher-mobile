@@ -970,16 +970,19 @@ data class MHeroTone(
 
 internal fun DrawScope.drawRays(center: Offset, radius: Float, color: Color, rotation: Float = 0f) {
     if (radius <= 0f) return
-    val path = Path()
+    // One path of all sixteen wedges is concave: Skia rasterizes it on the CPU into a screen-sized
+    // mask, and a spinning path is a new mask every frame. A lone triangle is convex and goes to the GPU.
+    val wedge = Path()
     for (index in 0 until 16) {
         val start = Math.toRadians(4.0 + index * 22.5 - 90.0) + rotation
         val end = Math.toRadians(13.0 + index * 22.5 - 90.0) + rotation
-        path.moveTo(center.x, center.y)
-        path.lineTo(center.x + radius * cos(start).toFloat(), center.y + radius * sin(start).toFloat())
-        path.lineTo(center.x + radius * cos(end).toFloat(), center.y + radius * sin(end).toFloat())
-        path.close()
+        wedge.reset()
+        wedge.moveTo(center.x, center.y)
+        wedge.lineTo(center.x + radius * cos(start).toFloat(), center.y + radius * sin(start).toFloat())
+        wedge.lineTo(center.x + radius * cos(end).toFloat(), center.y + radius * sin(end).toFloat())
+        wedge.close()
+        drawPath(wedge, color)
     }
-    drawPath(path, color)
 }
 
 internal fun hopAt(phase: Float): Float = when {

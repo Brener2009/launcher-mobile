@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
@@ -513,10 +514,18 @@ private fun RewardSceneBody(reveal: RewardReveal, onDone: () -> Unit, onOpenChes
             shown = beats.size
         }
     }) {
-        Canvas(Modifier.fillMaxSize()) {
+        // The spin turns a recorded layer on the render thread: redrawing the rays every frame
+        // invalidated the dialog's root layer and re-recorded every card over them on the UI thread.
+        Canvas(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    transformOrigin = TransformOrigin(0.5f, 0.4f)
+                    rotationZ = if (reduced) 0f else Math.toDegrees((clock.longValue / 1000f * RAY_SPIN_PER_S).toDouble()).toFloat()
+                },
+        ) {
             val center = Offset(size.width / 2f, size.height * 0.4f)
-            val spin = if (reduced) 0f else clock.longValue / 1000f * RAY_SPIN_PER_S
-            drawRays(center, max(size.width, size.height) * 0.7f, best.copy(alpha = 0.14f), rotation = spin)
+            drawRays(center, max(size.width, size.height) * 0.7f, best.copy(alpha = 0.14f))
         }
         Column(
             Modifier

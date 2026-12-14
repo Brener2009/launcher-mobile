@@ -174,6 +174,7 @@ class PackRuntime(
         windowHeight: Int,
         bridgeJars: List<File>,
         audioJars: List<File> = emptyList(),
+        headJars: List<File> = emptyList(),
     ): Int {
         if (jvmStarted.get()) throw IOException(SECOND_START)
         // Without the queue the window layer keeps only the current state of the
@@ -184,7 +185,7 @@ class PackRuntime(
             .onFailure { note("выход из игры не перехвачен: ${it.message}") }
         ZLBridge.chdir(spec.gameDir.absolutePath)
 
-        val argv = arguments(spec, heapMb, windowWidth, windowHeight, bridgeJars, audioJars)
+        val argv = arguments(spec, heapMb, windowWidth, windowHeight, bridgeJars, audioJars, headJars)
         note("запуск виртуальной машины, аргументов ${argv.size}")
         LoggerBridge.appendTitle("JVM Args")
         argv.forEach { LoggerBridge.append(MillidaModToken.redact(it)) }
@@ -487,6 +488,7 @@ class PackRuntime(
         windowHeight: Int,
         bridgeJars: List<File>,
         audioJars: List<File>,
+        headJars: List<File> = emptyList(),
     ): Array<String> {
         val cache = File(context.cacheDir, "runtime").apply { mkdirs() }
         val out = ArrayList<String>()
@@ -574,7 +576,7 @@ class PackRuntime(
         // its classes replace the desktop ones the game expects to find.
         out += "-cp"
         // The audio lines go last: they add javax.sound devices and replace nothing the game has.
-        val classpath = (sdl?.let { SdlLaunch.classpath(it, spec.classpath) } ?: (bridgeJars + spec.classpath)) + audioJars
+        val classpath = headJars + (sdl?.let { SdlLaunch.classpath(it, spec.classpath) } ?: (bridgeJars + spec.classpath)) + audioJars
         out += classpath.joinToString(":") { it.absolutePath }
         out += spec.mainClass
         out += spec.gameArgs

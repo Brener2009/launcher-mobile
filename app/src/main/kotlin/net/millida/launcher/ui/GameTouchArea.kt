@@ -227,6 +227,10 @@ internal fun GameTouchArea(
             .pointerInput(sink, menu) {
                 val touches = HashMap<PointerId, Touch>()
                 var mouseDown = 0
+                // The last position given to the game, kept here rather than read from the event:
+                // a hover move can arrive with previousPosition equal to its own position, and the
+                // inventory highlight then stuck on the slot where the pointer entered.
+                var mouseSentAt = Offset.Unspecified
                 var leftHolders = 0
                 var scrollRest = 0f
                 var selectedSlot = 0
@@ -490,7 +494,8 @@ internal fun GameTouchArea(
                                     // click that did not repeat the pointer position would land where the game
                                     // last put it rather than under the system arrow.
                                     val clicked = now != mouseDown
-                                    if (clicked || position != mouse.previousPosition || event.type == PointerEventType.Enter) {
+                                    if (clicked || position != mouseSentAt || event.type == PointerEventType.Enter) {
+                                        mouseSentAt = position
                                         val (x, y) = CursorMapping.toWindow(
                                             position.x, position.y, size.width, size.height, size.width, size.height,
                                         )

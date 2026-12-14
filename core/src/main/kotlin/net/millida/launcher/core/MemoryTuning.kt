@@ -27,7 +27,8 @@ object MemoryTuning {
         return LowMemoryNotice(
             nominalGb = nominal,
             text = tr("На телефоне {nominal} ГБ памяти — игра может вылетать. ", nominal) +
-                tr("Лучше играть на ванили или Fabric с дальностью прорисовки 6."),
+                tr("Лучше играть на ванили или Fabric с дальностью прорисовки 6.") + " " +
+                tr("Закрой другие приложения и попробуй снова."),
         )
     }
 
@@ -38,7 +39,11 @@ object MemoryTuning {
     // distance, the simulation distance and the particles are lowered, and a big pack is offered
     // this "lite mode" before the start.
     const val WEAK_PHONE_MB = 4608
-    const val LITE_DEFAULT_BELOW_MB = 3000
+    // 06-12.12.2026, Brazil (median phone 3.8 GB): 24% of Android installs ever started the game, 9%
+    // played 10 minutes; low_memory, no_frame and black_picture led the failures. A phone sold as
+    // 4 GB (3.6-3.8 GiB) lost the game on 6.5% of starts with the full picture, so the lite mode is
+    // the default for every phone under 4.5 GB (a 6 GB phone reports 5.4 GB and stays as it was).
+    const val LITE_DEFAULT_BELOW_MB = WEAK_PHONE_MB
     const val LITE_OFFER_MODS = 20
 
     /** A weak phone with a big pack: the one-line offer before the start. */
@@ -48,7 +53,23 @@ object MemoryTuning {
     /** With no answer of the player's own, the lite mode is on for the phones that lost the game on 15% of starts. */
     fun liteByDefault(totalMb: Int): Boolean = totalMb in 1 until LITE_DEFAULT_BELOW_MB
 
-    fun liteDistance(totalMb: Int): Int = if (totalMb in 1 until LITE_DEFAULT_BELOW_MB) 4 else 5
+    /** The lite mode as the player left it, or as the phone's memory says when they have not answered. */
+    fun liteOn(saved: Boolean?, totalMb: Int): Boolean = saved ?: liteByDefault(totalMb)
+
+    private const val TINY_LITE_BELOW_MB = 3000
+
+    fun liteDistance(totalMb: Int): Int = if (totalMb in 1 until TINY_LITE_BELOW_MB) 4 else 5
+
+    /** Free memory under this on a weak phone: the system takes the game within the minute. */
+    private const val TIGHT_FREE_MB = 1100
+
+    /** One line for a weak phone that has little free right now (the plan itself may still allow the start). */
+    fun tightHint(device: DeviceMemory): String? =
+        if (device.totalMb in 1 until WEAK_PHONE_MB && device.availableMb in 1 until TIGHT_FREE_MB) {
+            tr("Закрой другие приложения и попробуй снова.")
+        } else {
+            null
+        }
 
     private const val SYSTEM_RESERVE_MB = 900
     private const val JVM_OVERHEAD_MB = 260

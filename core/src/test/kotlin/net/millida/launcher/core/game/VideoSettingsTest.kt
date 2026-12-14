@@ -1,6 +1,7 @@
 package net.millida.launcher.core.game
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -77,5 +78,22 @@ class VideoSettingsTest {
         val empty = lite("lang:ru_ru", 4)
         assertEquals("без записей ставится потолок", "4", empty["renderDistance"])
         assertEquals("ru_ru", empty["lang"])
+    }
+
+    @Test
+    fun `лёгкий режим выключает шейдеры и тяжёлую графику`() {
+        val dir = folder.newFolder()
+        java.io.File(dir, "options.txt").writeText("graphicsMode:2\nrenderClouds:true")
+        java.io.File(dir, "config").mkdirs()
+        java.io.File(dir, "config/iris.properties").writeText("shaderPack=Complementary\nenableShaders=true")
+        VideoSettings.applyLite(dir, 5)
+        val options = java.io.File(dir, "options.txt").readLines().associate { it.substringBefore(':') to it.substringAfter(':') }
+        assertEquals("быстрая графика", "0", options["graphicsMode"])
+        assertEquals("false", options["renderClouds"])
+        val iris = java.io.File(dir, "config/iris.properties").readLines()
+        assertTrue("шейдеры выключены", "enableShaders=false" in iris)
+        assertTrue("выбранный пакет остаётся", "shaderPack=Complementary" in iris)
+        assertEquals("второй проход ничего не меняет", false, VideoSettings.shadersOff(dir))
+        assertEquals("без Iris файла нет и записи", false, VideoSettings.shadersOff(folder.newFolder()))
     }
 }

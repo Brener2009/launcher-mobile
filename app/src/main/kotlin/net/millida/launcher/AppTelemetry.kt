@@ -26,6 +26,8 @@ import net.millida.launcher.core.account.MillidaAuth
 import net.millida.launcher.core.profile.ProfileStore
 import net.millida.launcher.core.telemetry.AnrTrace
 import net.millida.launcher.core.telemetry.BeatState
+import net.millida.launcher.core.telemetry.BootMark
+import net.millida.launcher.core.telemetry.BootTrace
 import net.millida.launcher.core.telemetry.BlackScreenClue
 import net.millida.launcher.core.telemetry.DeviceFacts
 import net.millida.launcher.core.telemetry.EventData
@@ -102,6 +104,17 @@ class AppTelemetry(
         val bootMs = (SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime()).coerceAtLeast(0)
         track(TelemetryType.APP_START, durationMs = bootMs)
         flushSoon()
+    }
+
+    fun boot(mark: BootMark) = track(TelemetryType.SCREEN_VIEW, mark.data, mark.durationMs, mark.ok)
+
+    /** A trace of one first-start flow (`runtime`, `launch`): each step goes out as a `boot` mark. */
+    fun bootTrace(flow: String) = BootTrace(flow, emit = ::boot)
+
+    /** The first screen the player was shown, with the time from the process start. */
+    fun firstScreen(screen: String) {
+        val sinceStart = (SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime()).coerceAtLeast(0)
+        boot(BootTrace.firstScreen(screen, sinceStart))
     }
 
     fun gameLaunched(facts: LaunchFacts, tookMs: Long, startedAt: Long) {

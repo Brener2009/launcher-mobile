@@ -145,6 +145,7 @@ import net.millida.launcher.core.rating.ServerFilters
 import net.millida.launcher.core.rating.VersionFacet
 import net.millida.launcher.core.rating.newestFirst
 import net.millida.launcher.core.telemetry.BeatState
+import net.millida.launcher.core.telemetry.BootTrace
 import net.millida.launcher.core.telemetry.EventData
 import net.millida.launcher.core.telemetry.LaunchFacts
 import net.millida.launcher.core.telemetry.TelemetryCore
@@ -759,7 +760,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 accentCustom = prefs.accentCustom,
                 bedrockMode = prefs.bedrockMode,
             safeGraphics = prefs.safeGraphics,
-            liteMode = prefs.liteMode ?: MemoryTuning.liteByDefault(container.deviceMemory().totalMb),
+            liteMode = MemoryTuning.liteOn(prefs.liteMode, container.deviceMemory().totalMb),
+            phoneVersions = PhoneVersions(null, lowRam = lowRamPhone()),
             remoteUi = prefs.remoteUi,
             testing = prefs.testing,
                 memoryCeilingMb = MemoryTuning.settingCeilingMb(container.deviceMemory().totalMb),
@@ -825,6 +827,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             state.update { it.copy(profilesLoaded = true) }
             withContext(Dispatchers.IO) { container.millidaAuth.pendingLogin() }?.let(::resumeMillidaLogin)
             container.telemetry.appStarted()
+            state.value.let { now ->
+                container.telemetry.firstScreen(
+                    when {
+                        now.loginGate -> "login"
+                        now.gameStep -> "game_step"
+                        else -> now.screen.name.lowercase()
+                    },
+                )
+            }
             refreshVersions()
             refreshRenderers()
             refreshRuntimeManifest()
@@ -1787,15 +1798,25 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun installBundledRuntime(force: Boolean = false) = viewModelScope.launch {
         if (!container.bundledRuntime) return@launch
         if (!force && RuntimeImport.installed(container.layout) != null) return@launch
+        val boot = container.telemetry.bootTrace("runtime")
         runTask(tr("Распаковываем рантайм — это один раз")) {
-            withContext(Dispatchers.IO) {
-                val source = container.openBundledRuntime()
-                    ?: throw IllegalStateException(tr("встроенный рантайм не открылся"))
-                source.use { stream ->
-                    RuntimeImport.install(container.layout, stream) { name ->
-                        state.update { it.copy(progressNote = name) }
+            boot.enter("unpack")
+            try {
+                withContext(Dispatchers.IO) {
+                    val source = container.openBundledRuntime()
+                        ?: throw IllegalStateException(tr("встроенный рантайм не открылся"))
+                    source.use { stream ->
+                        RuntimeImport.install(container.layout, stream) { name ->
+                            state.update { it.copy(progressNote = name) }
+                        }
                     }
                 }
+                boot.finish()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                boot.fail(error)
+                throw error
             }
             state.update { it.copy(importedRuntime = importedLabel()) }
             notice(tr("Рантайм готов — можно создавать сборку"))
@@ -1825,6 +1846,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /** A phone the lite mode is on for: its first build starts with the version weak phones play (PhoneVersions.LOW_RAM_DEFAULT). */
+    internal fun lowRamPhone(): Boolean = MemoryTuning.liteOn(prefs.liteMode, container.deviceMemory().totalMb)
+
     private suspend fun refreshVersions() {
         runTask(tr("Обновляем список версий"), silent = true) {
             val manifest = container.resolver.manifest()
@@ -1841,10 +1865,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private fun refreshRuntimeManifest() = viewModelScope.launch {
         try {
             container.runtimeInstaller().cachedManifest()?.let { cached ->
-                state.update { it.copy(phoneVersions = PhoneVersions(cached.phoneVersions)) }
+                state.update { it.copy(phoneVersions = PhoneVersions(cached.phoneVersions, lowRam = lowRamPhone())) }
             }
             val fresh = container.runtimeInstaller().manifest()
-            state.update { it.copy(phoneVersions = PhoneVersions(fresh.phoneVersions)) }
+            state.update { it.copy(phoneVersions = PhoneVersions(fresh.phoneVersions, lowRam = lowRamPhone())) }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
@@ -4235,6 +4259,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         playJob = viewModelScope.launch {
             runTask(tr("Готовим игру")) {
                 var launchStage = "prepare"
+                val boot = container.telemetry.bootTrace("launch")
+                bootLaunch = boot
                 try {
                     state.update { it.copy(preparingGame = true) }
                     launchStage = "session"
@@ -4259,6 +4285,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                         )
                     }
                     launchStage = "install"
+                    boot.enter("install")
                     val version = installWithLoader(build)
                     val javaMajor = packLaunch?.javaMajor ?: version.javaMajor
                     VideoSettings.applySafeDefaults(
@@ -4268,7 +4295,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     )
                     VideoSettings.setOptions(container.profiles.directory(build), mapOf("autoJump" to prefs.autoJump.toString()))
                     val totalMb = container.deviceMemory().totalMb
-                    if (prefs.liteMode ?: MemoryTuning.liteByDefault(totalMb)) {
+                    if (MemoryTuning.liteOn(prefs.liteMode, totalMb)) {
                         VideoSettings.applyLite(container.profiles.directory(build), MemoryTuning.liteDistance(totalMb))
                     }
                     VideoSettings.setLanguageIfUnset(container.profiles.directory(build), net.millida.launcher.core.i18n.I18n.code)
@@ -4280,7 +4307,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     val modCount = File(container.profiles.directory(build), "mods")
                         .listFiles { file -> file.extension == "jar" }?.size ?: 0
                     val plan = MemoryTuning.plan(memory, build.loader, modCount, packLaunch?.minRamMb ?: 0)
-                    plan.warning?.let { notice(it, isError = true) }
+                    (plan.warning ?: MemoryTuning.tightHint(memory))?.let { notice(it, isError = true) }
                     if (!plan.canLaunch) {
                         throw IllegalStateException(
                             plan.warning ?: tr("не хватает свободной памяти для запуска"),
@@ -4295,6 +4322,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                         abi = container.runner.abi,
                         rendererId = build.rendererId.ifEmpty { state.value.rendererId }.ifEmpty { null },
                     ) { transfer ->
+                        boot.enter("runtime", transfer.doneBytes, transfer.totalBytes)
                         state.update {
                             it.copy(
                                 progress = if (transfer.totalBytes > 0) {
@@ -4320,6 +4348,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     // Everything the game needs is prepared here; the arguments are
                     // assembled on the other side, in that process.
                     launchStage = "start"
+                    boot.enter("start")
                     if (!appResumed.value) {
                         holdStart(build, serverAddress)
                         return@runTask
@@ -4337,11 +4366,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     )
                     stampPlayed(build.id)
                     getApplication<Application>().startActivity(intent)
+                    boot.finish()
                     if (BuildConfig.TEST_HOOKS) packTest?.let { Log.i("millida-test", "PACKTEST $it launched") }
                     state.update { it.copy(progressNote = "") }
                     if (admission.watch) watchPackAccess(build, admission.slug)
                 } catch (error: Exception) {
                     if (BuildConfig.TEST_HOOKS) packTest?.let { Log.i("millida-test", "PACKTEST $it launch-fail $launchStage ${error.message?.take(160)}") }
+                    if (error !is CancellationException) bootLaunch?.fail(error)
                     container.telemetry.gameLaunchFailed(launchFacts(profile), launchStage, error, null)
                     throw error
                 }
@@ -4938,7 +4969,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private fun fractionOf(done: Int, total: Int): Float =
         if (total > 0) done.toFloat() / total else 0f
 
+    /** The launch whose files are being fetched now: the install stages tell it how far they are. */
+    @Volatile
+    private var bootLaunch: BootTrace? = null
+
     private fun publish(stage: InstallStage) {
+        bootLaunch?.let { boot ->
+            when (stage) {
+                is InstallStage.Client -> boot.enter("client", stage.progress.doneBytes, stage.progress.totalBytes)
+                is InstallStage.Libraries -> boot.enter("libraries", stage.progress.doneFiles.toLong(), stage.progress.totalFiles.toLong())
+                is InstallStage.Assets -> boot.enter("assets", stage.progress.doneFiles.toLong(), stage.progress.totalFiles.toLong())
+                else -> Unit
+            }
+        }
         when (stage) {
             is InstallStage.Meta -> state.update {
                 it.copy(progressNote = tr("Читаем описание версии {versionId}", stage.versionId), progress = 0f)

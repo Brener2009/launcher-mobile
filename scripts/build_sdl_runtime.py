@@ -28,8 +28,9 @@ SDL_CMAKE = [
     "-DCMAKE_SHARED_LINKER_FLAGS=" + PAGE_ALIGN,
 ]
 
-# glslang and SPIRV-Tools are linked in statically; their symbols and the
-# static C++ runtime stay private to the library.
+# glslang and SPIRV-Tools are linked in statically. Only the C API LWJGL binds
+# leaves the library (SHADERC_EXPORTS); the rest, the static C++ runtime included,
+# stays private. The linker flags are set in build_shaderc: they name a file.
 # SHADERC_SKIP_INSTALL stays off: shaderc forwards it to glslang as an unevaluated
 # generator expression, glslang still installs and its export misses SPIRV-Tools-opt.
 SHADERC_CMAKE = [
@@ -44,8 +45,12 @@ SHADERC_CMAKE = [
     "-DSPIRV_WERROR=OFF",
     "-DENABLE_GLSLANG_BINARIES=OFF",
     "-DGLSLANG_TESTS=OFF",
-    "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--exclude-libs,ALL -Wl,--no-undefined " + PAGE_ALIGN,
 ]
+
+# Minecraft 26.4 validates every pipeline through LWJGL's SPV, the SPIRV-Tools C API
+# LWJGL loads from libshaderc. --exclude-libs hid it, and 26.4 stopped at «A required
+# function is missing: spvSoftwareVersionString» on every phone (11.12.2026).
+SHADERC_EXPORTS = "{\n  global:\n    shaderc_*;\n    spv*;\n  local:\n    *;\n};\n"
 
 SPIRV_CROSS_CMAKE = [
     "-DSPIRV_CROSS_SHARED=ON",
@@ -80,9 +85,11 @@ LWJGL_SPARSE = [
 
 # LWJGL resolves these with apiGetFunctionAddress when the class loads: one
 # missing name fails the whole binding, so the library must export every one.
+# Shaderc, SPV and SPVOptimizer all bind libshaderc: SPV and SPVOptimizer are SPIRV-Tools.
+SHADERC_JAVA = "modules/lwjgl/shaderc/src/generated/java/org/lwjgl/util/shaderc/"
 FUNCTION_TABLES = {
-    "libshaderc.so": "modules/lwjgl/shaderc/src/generated/java/org/lwjgl/util/shaderc/Shaderc.java",
-    "libspirv-cross.so": "modules/lwjgl/spvc/src/generated/java/org/lwjgl/util/spvc/Spvc.java",
+    "libshaderc.so": [SHADERC_JAVA + "Shaderc.java", SHADERC_JAVA + "SPV.java", SHADERC_JAVA + "SPVOptimizer.java"],
+    "libspirv-cross.so": ["modules/lwjgl/spvc/src/generated/java/org/lwjgl/util/spvc/Spvc.java"],
 }
 REQUIRED_FUNCTION = re.compile(r'apiGetFunctionAddress\(\w+, "(\w+)"\)')
 JNI_ENTRY = re.compile(r"JNICALL\s+(Java_\w+)\s*\(")
@@ -591,18 +598,29 @@ def build_lwjgl(lwjgl, ffi, work, tools, jobs, out_dir):
         check_exports(library, entry_points, tools)
 
 
-def lwjgl_functions(lwjgl, relative):
-    with open(os.path.join(lwjgl, relative), encoding="utf-8") as handle:
-        names = REQUIRED_FUNCTION.findall(handle.read())
-    if not names:
-        fail("в {} не нашлось обязательных функций: разбор привязки LWJGL устарел".format(relative))
+def lwjgl_functions(lwjgl, tables):
+    names = []
+    for relative in tables:
+        with open(os.path.join(lwjgl, relative), encoding="utf-8") as handle:
+            found = REQUIRED_FUNCTION.findall(handle.read())
+        if not found:
+            fail("в {} не нашлось обязательных функций: разбор привязки LWJGL устарел".format(relative))
+        names += found
     return names
 
 
 def build_shaderc(pins, lwjgl, cache, work, ndk, cmake, jobs, out_dir):
     tools = toolchain(ndk)
     shaderc = source_at(pins["shaderc"], "shaderc", cache)
+    required = lwjgl_functions(lwjgl, FUNCTION_TABLES["libshaderc.so"])
+    exports = os.path.join(work, "shaderc-exports.map")
+    with open(exports, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(SHADERC_EXPORTS)
+    # shaderc itself calls little of the SPIRV-Tools C API: each name is pulled in
+    # with -u, or the linker leaves its archive member out and nothing is exported.
+    pulled = " ".join("-Wl,-u," + name for name in required)
     options = SHADERC_CMAKE + [
+        "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--version-script={} {} -Wl,--no-undefined {}".format(exports, pulled, PAGE_ALIGN),
         "-DSHADERC_GLSLANG_DIR=" + source_at(pins["glslang"], "glslang", cache),
         "-DSHADERC_SPIRV_TOOLS_DIR=" + source_at(pins["spirv-tools"], "spirv-tools", cache),
         "-DSHADERC_SPIRV_HEADERS_DIR=" + source_at(pins["spirv-headers"], "spirv-headers", cache),
@@ -615,7 +633,7 @@ def build_shaderc(pins, lwjgl, cache, work, ndk, cmake, jobs, out_dir):
     shutil.copyfile(built_library(build, "libshaderc_shared.so*"), library)
     run([tools["strip"], "--strip-unneeded", library])
     check_elf(library)
-    check_exports(library, lwjgl_functions(lwjgl, FUNCTION_TABLES["libshaderc.so"]), tools)
+    check_exports(library, required, tools)
 
 
 def build_spirv_cross(pin, lwjgl, cache, work, ndk, cmake, jobs, out_dir):
@@ -730,7 +748,7 @@ def main():
          checks + [LWJGL_EXPORTS, JNI_ENTRY.pattern, build_libffi, lwjgl_library_name, compile_module, listing,
                    jni_entry_points, build_lwjgl, lwjgl_part], lwjgl_part),
         ("shaderc", {"shaderc": pins["shaderc"], "lwjgl": pins["lwjgl"]},
-         checks + lwjgl_tables + [SHADERC_CMAKE, build_shaderc, shaderc_part], shaderc_part),
+         checks + lwjgl_tables + [SHADERC_CMAKE, SHADERC_EXPORTS, build_shaderc, shaderc_part], shaderc_part),
         ("spirv-cross", {"spirvCross": pins["spirvCross"], "lwjgl": pins["lwjgl"]},
          checks + lwjgl_tables + [SPIRV_CROSS_CMAKE, build_spirv_cross, spirv_cross_part], spirv_cross_part),
     ]

@@ -688,7 +688,7 @@ class GameLaunchModel(application: Application) : AndroidViewModel(application) 
      */
     private suspend fun offerRecommended() {
         val build = launchedBuild ?: return
-        val phone = PhoneVersions(runCatching { container.runtimeInstaller().cachedManifest()?.phoneVersions }.getOrNull())
+        val phone = PhoneVersions(runCatching { container.runtimeInstaller().cachedManifest()?.phoneVersions }.getOrNull(), lowRam = MemoryTuning.liteOn(prefs.liteMode, container.deviceMemory().totalMb))
         if (!phone.isRisky(build.gameVersion)) return
         val modded = build.loader != LoaderKind.VANILLA ||
             runCatching { PackOriginStore.read(container.profiles.directory(build)) }.getOrNull() != null
@@ -1194,6 +1194,8 @@ class GameLaunchModel(application: Application) : AndroidViewModel(application) 
         val bridgeJars = if (sdl != null) emptyList() else runtime.bridgeClasspath.filterNot { it.name.startsWith("millida-glfw") }
         // The voice chat of the Millida mod finds the phone's microphone and speaker through this jar, on both window layers.
         val audioJars = listOfNotNull(appJar(AUDIO_ASSET))
+        // Only where the game's text2speech is 1.17.9 or newer: first on the class path, ahead of its copy, on both window layers.
+        val headJars = if (net.millida.launcher.core.game.NarratorStub.needed(spec.classpath)) listOfNotNull(appJar(NARRATOR_ASSET)) else emptyList()
         val layer = PackRuntime(getApplication(), runtime, sessionLog, sdl)
         pack = layer
 
@@ -1211,7 +1213,7 @@ class GameLaunchModel(application: Application) : AndroidViewModel(application) 
         gameStarted(profileId, presence)
         syncWindowSize()
         val code = onDedicatedThread {
-            layer.start(spec, heap, surface.width, surface.height, bridgeJars, audioJars)
+            layer.start(spec, heap, surface.width, surface.height, bridgeJars, audioJars, headJars)
         }
         finish(code == 0, tr("Код выхода {code}", code), "exit_$code")
     }
@@ -1591,6 +1593,7 @@ class GameLaunchModel(application: Application) : AndroidViewModel(application) 
         const val TAG = "millida-game"
         const val BRIDGE_ASSET = "millida-glfw.jar"
         const val AUDIO_ASSET = "millida-audio.jar"
+        const val NARRATOR_ASSET = "millida-narrator.jar"
         const val CLOSE_GRACE_MS = 12_000L
         const val FORCED_NOTICE_MS = 1_800L
         const val SHARED_LOG_LINES = 5_000

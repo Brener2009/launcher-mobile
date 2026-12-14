@@ -31,6 +31,24 @@ class PhoneVersionsTest {
     }
 
     @Test
+    fun `a weak phone starts with the version measured on weak phones`() {
+        assertEquals("1.21.11", PhoneVersions(lowRam = true).recommended(list)?.id)
+        assertEquals("26.2", PhoneVersions(lowRam = false).recommended(list)?.id)
+        assertEquals("1.21.11", PhoneVersions(lowRam = true).recommendedId(listOf("26.2", "1.21.11")) { a, b -> a.compareTo(b) })
+    }
+
+    @Test
+    fun `server low-ram default beats the built-in one, and a missing version falls back`() {
+        val phone = PhoneVersions(PhoneVersionRules(default = "26.2", lowRamDefault = "26.3"), lowRam = true)
+        assertEquals("26.3", phone.recommended(list)?.id)
+        val missing = PhoneVersions(PhoneVersionRules(default = "26.2", lowRamDefault = "9.9"), lowRam = true)
+        assertEquals("26.2", missing.recommended(list)?.id)
+        val noBuiltIn = PhoneVersions(lowRam = true).recommended(list.filter { it.id != "1.21.11" })
+        assertEquals("26.2", noBuiltIn?.id)
+        assertEquals("a strong phone ignores the low-ram default", "26.2", PhoneVersions(PhoneVersionRules(lowRamDefault = "26.3")).recommended(list)?.id)
+    }
+
+    @Test
     fun `snapshots are never recommended`() {
         assertEquals("1.21.11", PhoneVersions().recommended(list.filter { it.id != "26.2" && it.id != "26.3" })?.id)
     }

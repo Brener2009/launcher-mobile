@@ -417,9 +417,9 @@ internal fun CaseReveal(
                     mode = if (phase == Phase.Hit) (if (hitCount > 0) ChestMode.Shake else ChestMode.Ready) else ChestMode.Open,
                     box = if (lvl != null) lvlTone else color,
                     glow = glow,
-                    kick = kickAnim.value,
+                    kick = { kickAnim.value },
                     kickSign = kickSign,
-                    pop = if (phase == Phase.Burst) pop.value else 1f,
+                    pop = { if (phase == Phase.Burst) pop.value else 1f },
                     cracks = if (phase == Phase.Hit) hitCount else -1,
                     need = need,
                     more = deal,
@@ -528,9 +528,9 @@ private fun ChestStage(
     mode: ChestMode,
     box: Color,
     glow: Float,
-    kick: Float,
+    kick: () -> Float,
     kickSign: Float,
-    pop: Float,
+    pop: () -> Float,
     cracks: Int,
     need: Int,
     more: Boolean,
@@ -594,7 +594,7 @@ private fun ChestStage(
                 .graphicsLayer {
                     val b = if (low) 0f else breathe?.value ?: 0f
                     translationY = -10f * density * b
-                    val p = pop
+                    val p = pop()
                     val popX = keyframes(p, null, 0f, 0.92f, 0.45f, 1.16f, 1f, 1f)
                     val popY = keyframes(p, null, 0f, 1.08f, 0.45f, 1.16f, 1f, 1f)
                     scaleX = (1f + 0.02f * b) * popX
@@ -609,7 +609,7 @@ private fun ChestStage(
                     .fillMaxSize()
                     .graphicsLayer {
                         transformOrigin = TransformOrigin(0.5f, 0.8f)
-                        val p = kick
+                        val p = kick()
                         translationY = keyframes(p, null, 0f, 14f, 0.18f, 14f, 0.48f, -24f, 0.74f, 0f, 1f, 0f) * density
                         scaleX = keyframes(p, null, 0f, 1.12f, 0.18f, 1.12f, 0.48f, 0.94f, 0.74f, 1.02f, 1f, 1f)
                         scaleY = keyframes(p, null, 0f, 0.84f, 0.18f, 0.84f, 0.48f, 1.1f, 0.74f, 0.98f, 1f, 1f)

@@ -114,7 +114,26 @@ object VideoSettings {
         values["particles"] = maxOf(existing["particles"]?.toIntOrNull() ?: 2, 2).toString()
         val scaling = minOf(existing["entityDistanceScaling"]?.toDoubleOrNull() ?: 0.5, 0.5)
         values["entityDistanceScaling"] = scaling.toString()
-        return setOptions(gameDir, values)
+        values["graphicsMode"] = minOf(existing["graphicsMode"]?.toIntOrNull() ?: 0, 0).toString()
+        values["fancyGraphics"] = "false"
+        values["renderClouds"] = "false"
+        val options = setOptions(gameDir, values)
+        return shadersOff(gameDir) || options
+    }
+
+    /** Iris keeps its switch in config/iris.properties; the shader pack the player chose stays selected. */
+    fun shadersOff(gameDir: File): Boolean {
+        val file = File(gameDir, "config/iris.properties")
+        if (!file.isFile) return false
+        val lines = file.readLines().toMutableList()
+        val index = lines.indexOfFirst { it.trim().startsWith("enableShaders=") }
+        when {
+            index < 0 -> lines += "enableShaders=false"
+            lines[index].trim() == "enableShaders=false" -> return false
+            else -> lines[index] = "enableShaders=false"
+        }
+        file.writeText(lines.joinToString(System.lineSeparator()))
+        return true
     }
 
     /**

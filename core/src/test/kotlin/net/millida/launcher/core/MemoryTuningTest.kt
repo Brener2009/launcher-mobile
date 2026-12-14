@@ -196,9 +196,9 @@ class MemoryTuningTest {
 
         listOf(
             Case(1_900, 30, true, true, "2 ГБ и 30 модов: система забирала игру в 15% запусков"),
-            Case(3_700, 20, true, false, "4 ГБ ровно на пороге числа модов — предложение, но не по умолчанию"),
-            Case(3_700, 19, false, false, "4 ГБ и мало модов — не пугаем"),
-            Case(4_607, 60, true, false, "верх слабых телефонов"),
+            Case(3_700, 20, true, true, "4 ГБ ровно на пороге числа модов — предложение и лёгкий режим по умолчанию"),
+            Case(3_700, 19, false, true, "4 ГБ и мало модов — не пугаем, но режим лёгкий (Бразилия: запуск 24%)"),
+            Case(4_607, 60, true, true, "верх слабых телефонов"),
             Case(4_608, 60, false, false, "6 ГБ и больше: 3,8% и ниже — не слабый"),
             Case(0, 60, false, false, "неизвестная память — ни предложения, ни режима"),
         ).forEach { case ->
@@ -208,7 +208,25 @@ class MemoryTuningTest {
     }
 
     @Test
+    fun `ответ игрока сильнее памяти телефона`() {
+        assertEquals(false, MemoryTuning.liteOn(false, 1_900))
+        assertEquals(true, MemoryTuning.liteOn(true, 8_000))
+        assertEquals(true, MemoryTuning.liteOn(null, 3_700))
+        assertEquals(false, MemoryTuning.liteOn(null, 5_500))
+        assertEquals(false, MemoryTuning.liteOn(null, 0))
+    }
+
+    @Test
+    fun `подсказка закрыть приложения только слабому телефону с малой свободной памятью`() {
+        assertEquals(true, MemoryTuning.tightHint(DeviceMemory(3_700, 714)) != null)
+        assertEquals(null, MemoryTuning.tightHint(DeviceMemory(3_700, 1_800)))
+        assertEquals(null, MemoryTuning.tightHint(DeviceMemory(8_000, 700)))
+        assertEquals(null, MemoryTuning.tightHint(DeviceMemory(3_700, 0)))
+    }
+
+    @Test
     fun `дальность лёгкого режима падает вместе с памятью`() {
+        assertEquals(4, MemoryTuning.liteDistance(2_900))
         assertEquals(4, MemoryTuning.liteDistance(1_900))
         assertEquals(5, MemoryTuning.liteDistance(3_700))
     }

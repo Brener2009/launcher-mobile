@@ -158,6 +158,7 @@ android {
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("bridgeAssets"))
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("processorAssets"))
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("audioAssets"))
+    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("narratorAssets"))
 
     packaging {
         resources.excludes += setOf("META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*")
@@ -255,7 +256,14 @@ val copyAudioJar by tasks.registering(Copy::class) {
     rename { "millida-audio.jar" }
 }
 
-tasks.named("preBuild") { dependsOn(copyBridgeJar, copyProcessorsJar, copyAudioJar) }
+/** A silent stand-in for the game's narrator: the phone has no flite library, and the game dies without it. */
+val copyNarratorJar by tasks.registering(Copy::class) {
+    from(project(":narrator").tasks.named("jar"))
+    into(layout.buildDirectory.dir("narratorAssets"))
+    rename { "millida-narrator.jar" }
+}
+
+tasks.named("preBuild") { dependsOn(copyBridgeJar, copyProcessorsJar, copyAudioJar, copyNarratorJar) }
 
 // The generated folder is handed to the build through AGP itself, so every
 // task that reads assets knows it has to wait for the copy.
