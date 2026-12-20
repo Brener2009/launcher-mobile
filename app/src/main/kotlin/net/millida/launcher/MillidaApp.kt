@@ -4,7 +4,7 @@ import android.app.Application
 import android.os.Build
 import java.io.File
 
-class MillidaApp : Application() {
+class BrencoreApp : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashGuard.install(this)
