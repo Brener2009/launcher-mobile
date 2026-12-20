@@ -68,7 +68,6 @@ internal fun CharacterStage(
             modifier = Modifier.fillMaxSize(),
             capeUrl = capeUrl,
             pose = pose,
-            interactive = true,
             onTap = { feedback.tap(UiSoundEvent.Toggle) },
             hopKey = if (trying) "$skinUrl|$capeUrl" else null,
             outfit = outfit,
