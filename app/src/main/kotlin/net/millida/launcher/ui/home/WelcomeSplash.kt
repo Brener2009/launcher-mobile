@@ -102,7 +102,7 @@ fun WelcomeSplash(ask: WelcomeAsk, onDone: () -> Unit) {
                 val nick = ask.nick.ifBlank { tr("игрок") }
                 Text(
                     greeting(
-                        text = if (ask.first) tr("Добро пожаловать\nв BRENCORE") else tr("С возвращением,\n{nick}", nick),
+                        text = if (ask.first) tr("Добро пожаловать\nв Millida").replace("Millida", "BRENCORE") else tr("С возвращением,\n{nick}", nick),
                         accent = if (ask.first) BRAND else nick,
                         quiet = MillidaType.body.copy(color = colors.fgMuted),
                         loud = MillidaType.screenTitle.copy(color = colors.fg),
