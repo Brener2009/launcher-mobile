@@ -31,7 +31,7 @@ import net.millida.launcher.ui.MillidaCut
 import net.millida.launcher.ui.MillidaPixel
 import net.millida.launcher.ui.MillidaType
 import net.millida.launcher.ui.SkinPose
-import net.millida.launcher.ui.SkinStage
+import net.millida.launcher.ui.character.InteractiveCharacterView
 import net.millida.launcher.ui.millida
 import net.millida.launcher.ui.pixelSurface
 import net.millida.launcher.ui.plateFrame
@@ -62,7 +62,7 @@ internal fun CharacterStage(
             .fillMaxWidth()
             .pixelSurface(colors.surface, MillidaCut.plate, colors.plateFrame()),
     ) {
-        SkinStage(
+        InteractiveCharacterView(
             skinUrl = skinUrl,
             slim = slim,
             modifier = Modifier.fillMaxSize(),
