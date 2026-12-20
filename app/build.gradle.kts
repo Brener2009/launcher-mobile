@@ -30,20 +30,20 @@ abstract class BundleRuntimeTask : DefaultTask() {
     }
 }
 
-val bundleRuntime = providers.gradleProperty("millida.bundleRuntime").isPresent
-val releaseVersionCode = providers.gradleProperty("millida.versionCode").get().trim().toInt()
-val releaseVersionName = providers.gradleProperty("millida.versionName").get().trim()
+val bundleRuntime = providers.gradleProperty("brencore.bundleRuntime").isPresent
+val releaseVersionCode = providers.gradleProperty("brencore.versionCode").get().trim().toInt()
+val releaseVersionName = providers.gradleProperty("brencore.versionName").get().trim()
 // A release-signed build for the test phone: the debug hooks ride along so it installs over the
 // store build (same key) and scripts drive it. Never published, see release.yml.
-val testHooks = providers.gradleProperty("millida.testHooks").isPresent
+val testHooks = providers.gradleProperty("brencore.testHooks").isPresent
 // Pictures of the landscape lobby for review, rendered by Robolectric into this folder.
-val lobbyShots = providers.gradleProperty("millida.shots").map { rootProject.file(it).absolutePath }
-val runtimeArchivePath = providers.gradleProperty("millida.runtimeArchive")
+val lobbyShots = providers.gradleProperty("brencore.shots").map { rootProject.file(it).absolutePath }
+val runtimeArchivePath = providers.gradleProperty("brencore.runtimeArchive")
     .getOrElse("../dist/millida-runtime-arm64.zip")
 
 // Package both ARM ABIs. 32-bit devices use the dedicated ARMv7 runtime manifest;
 // that runtime has fewer Java versions available than the 64-bit pack.
-val gameAbis = providers.gradleProperty("millida.abis").getOrElse("arm64-v8a,armeabi-v7a")
+val gameAbis = providers.gradleProperty("brencore.abis").getOrElse("arm64-v8a,armeabi-v7a")
     .split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
 android {
@@ -51,7 +51,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "net.millida.launcher"
+        applicationId = "com.brencore.launcher"
         minSdk = 26
         targetSdk = 35
         versionCode = releaseVersionCode
@@ -75,19 +75,19 @@ android {
     signingConfigs {
         // The key never lives in the project: the path and the password come
         // from the release job environment or local.properties, never from git.
-        create("millida") {
+        create("brencore") {
             val local = Properties()
             val file = rootProject.file("local.properties")
             if (file.exists()) file.inputStream().use { local.load(it) }
             fun setting(env: String, key: String): String? =
                 providers.environmentVariable(env).orNull?.takeIf { it.isNotBlank() } ?: local.getProperty(key)
-            val store = setting("MILLIDA_KEYSTORE_FILE", "millida.release.keystore")
-            val password = setting("MILLIDA_KEYSTORE_PASSWORD", "millida.release.password")
+            val store = setting("BRENCORE_KEYSTORE_FILE", "brencore.release.keystore")
+            val password = setting("BRENCORE_KEYSTORE_PASSWORD", "brencore.release.password")
             if (store != null && File(store).isFile) {
                 storeFile = File(store)
                 storePassword = password
-                keyAlias = setting("MILLIDA_KEY_ALIAS", "millida.release.alias")
-                keyPassword = setting("MILLIDA_KEY_PASSWORD", "millida.release.key.password") ?: password
+                keyAlias = setting("BRENCORE_KEY_ALIAS", "brencore.release.alias")
+                keyPassword = setting("BRENCORE_KEY_PASSWORD", "brencore.release.key.password") ?: password
             }
         }
     }
@@ -97,11 +97,10 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("millida")
+            signingConfig = signingConfigs.getByName("brencore")
             buildConfigField("boolean", "TEST_HOOKS", testHooks.toString())
         }
         debug {
-            applicationIdSuffix = ".debug"
             buildConfigField("boolean", "TEST_HOOKS", "true")
             buildConfigField("boolean", "GUEST_LOGIN", "true")
         }
@@ -177,7 +176,7 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all { test ->
             if (lobbyShots.isPresent) {
-                test.systemProperty("millida.shots", lobbyShots.get())
+                test.systemProperty("brencore.shots", lobbyShots.get())
                 test.systemProperty("roborazzi.test.record", "true")
                 test.timeout.set(Duration.ofMinutes(20))
                 test.maxHeapSize = "2g"
