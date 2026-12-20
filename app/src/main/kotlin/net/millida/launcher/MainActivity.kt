@@ -108,6 +108,7 @@ import kotlinx.coroutines.launch
 import net.millida.launcher.core.i18n.I18n
 import net.millida.launcher.core.i18n.tr
 import net.millida.launcher.core.media.UiSoundEvent
+import net.millida.launcher.ui.BrandSign
 import net.millida.launcher.ui.AccountScreen
 import net.millida.launcher.ui.BedrockScreen
 import net.millida.launcher.ui.BuildScreen
@@ -391,7 +392,7 @@ class MainActivity : ComponentActivity() {
         if (intent?.action != Intent.ACTION_VIEW) return
         val data = intent.data ?: return
         val scheme = data.scheme.orEmpty()
-        if (!"millida".equals(scheme, ignoreCase = true) && !"https".equals(scheme, ignoreCase = true)) return
+        if (!"brencore".equals(scheme, ignoreCase = true) && !"https".equals(scheme, ignoreCase = true)) return
         model.handleLink(data.toString())
     }
 
@@ -564,6 +565,21 @@ private fun WideShell(state: UiState, model: LauncherViewModel, hub: WideHub) {
                 modifier = Modifier.fillMaxHeight(),
                 containerColor = colors.surface,
             ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    BrandSign(size = 34.dp)
+                    Spacer(Modifier.height(7.dp))
+                    Text(
+                        text = "BRENCORE",
+                        color = colors.accentText,
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.sp,
+                        maxLines = 1,
+                    )
+                }
                 tabs.forEach { tab ->
                     NavigationRailItem(
                         selected = selected == tab.screen,
