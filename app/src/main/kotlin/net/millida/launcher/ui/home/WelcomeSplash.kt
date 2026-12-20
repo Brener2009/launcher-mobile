@@ -43,7 +43,7 @@ private const val DISSOLVE_MS = 560
 private const val FLASH_SHARE = 0.12f
 private const val SCATTER = 3f
 private val CELL = 36.dp
-private const val BRAND = "Millida"
+private const val BRAND = "BRENCORE"
 
 /**
  * «С возвращением, <ник>» once per launch, about two seconds, a tap skips it.
