@@ -16,7 +16,7 @@ import net.millida.launcher.ui.isCustomAccent
 import net.millida.launcher.ui.isKnownAccent
 
 class Prefs(private val context: Context) {
-    private val store = context.getSharedPreferences("millida-settings", Context.MODE_PRIVATE)
+    private val store = context.getSharedPreferences("brencore-settings", Context.MODE_PRIVATE)
 
     /** A prepared game waiting for the player to come back to the launcher; outlives the process. */
     var heldStart: HeldStart?
@@ -510,7 +510,7 @@ class Prefs(private val context: Context) {
         private const val KEY_LANGUAGE = "language"
         private const val KEY_ACCENT = "accent"
         private const val KEY_ACCENT_CUSTOM = "accent-custom"
-        private const val ACCENT_DEFAULT = "green"
+        private const val ACCENT_DEFAULT = "cyan"
         const val THEME_SYSTEM = "system"
         const val THEME_DARK = "dark"
         const val THEME_LIGHT = "light"
