@@ -68,6 +68,8 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Text
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -554,8 +556,28 @@ private fun WideShell(state: UiState, model: LauncherViewModel, hub: WideHub) {
         badge = state.friendsBadge,
         onBack = { model.back() },
     )
+    val colors = millida
+    val selected = rootTabOf(state.screen)
     CompositionLocalProvider(LocalWideHub provides hub, LocalWideBack provides back) {
-        ScreenHost(state, model)
+        Row(Modifier.fillMaxSize()) {
+            NavigationRail(
+                modifier = Modifier.fillMaxHeight(),
+                containerColor = colors.surface,
+            ) {
+                tabs.forEach { tab ->
+                    NavigationRailItem(
+                        selected = selected == tab.screen,
+                        onClick = { model.open(tab.screen) },
+                        icon = { MIcon(tab.icon, size = 22.dp) },
+                        label = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        alwaysShowLabel = false,
+                    )
+                }
+            }
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                ScreenHost(state, model)
+            }
+        }
     }
 }
 
