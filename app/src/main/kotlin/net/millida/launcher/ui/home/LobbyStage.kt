@@ -83,6 +83,7 @@ import net.millida.launcher.ui.MLocalImage
 import net.millida.launcher.ui.MillidaCut
 import net.millida.launcher.ui.MillidaMotion
 import net.millida.launcher.ui.MillidaPixel
+import net.millida.launcher.ui.GyroscopeParallaxBackground
 import net.millida.launcher.ui.MillidaType
 import net.millida.launcher.ui.PixelFrame
 import net.millida.launcher.ui.RoomyFrame
@@ -509,19 +510,27 @@ internal fun LobbyStage(
                     .stageScene(colors.accent, window.feet + window.figureHeight * RoomyFrame.FEET_SHARE, window.centre),
             )
         }
-        val live = LiveWallpaper.of(state.liveWallpaper)
-        if (live != null) {
-            LiveWallpaperLayer(live, state.wallpaperMotion, Modifier.fillMaxSize())
-        } else if (window != null && state.wallpaperPath.isEmpty()) {
-            StageSceneMotion(state.wallpaperMotion, Modifier.fillMaxSize())
-        } else if (state.wallpaperPath.isNotEmpty()) {
-            MLocalImage(path = state.wallpaperPath, modifier = Modifier.fillMaxSize())
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(MillidaPixel.textShadow),
-            )
-        }
+        GyroscopeParallaxBackground(
+            modifier = Modifier.fillMaxSize(),
+            enabled = state.wallpaperMotion,
+            background = { backgroundModifier ->
+                val live = LiveWallpaper.of(state.liveWallpaper)
+                if (live != null) {
+                    LiveWallpaperLayer(live, state.wallpaperMotion, backgroundModifier)
+                } else if (window != null && state.wallpaperPath.isEmpty()) {
+                    StageSceneMotion(state.wallpaperMotion, backgroundModifier)
+                } else if (state.wallpaperPath.isNotEmpty()) {
+                    Box(backgroundModifier) {
+                        MLocalImage(path = state.wallpaperPath, modifier = Modifier.fillMaxSize())
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(MillidaPixel.textShadow),
+                        )
+                    }
+                }
+            },
+        )
         // The New Year over the scene and behind the figure (desktop FestiveLayer): snow, a garland, fireworks on the 31st.
         state.festive?.let { festive -> FestiveLayer(festive, snow = state.festiveSnow, modifier = Modifier.fillMaxSize()) }
         if (window == null) {

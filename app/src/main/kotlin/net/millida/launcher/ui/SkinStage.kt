@@ -8,7 +8,7 @@ import android.graphics.Path
 import android.util.Log
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,7 +29,6 @@ import androidx.compose.ui.graphics.NativeCanvas
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -224,8 +223,8 @@ private fun Modifier.stageGestures(motion: StageMotion, onTap: State<(() -> Unit
         val tracker = VelocityTracker()
         val turnPerPixel = TURN_PER_DP / density
         val tiltPerPixel = TILT_PER_DP / density
-        detectHorizontalDragGestures(
-            onDragStart = {
+        detectDragGestures(
+            onDragStart = { _ ->
                 tracker.resetTracking()
                 motion.grab()
             },
@@ -233,7 +232,7 @@ private fun Modifier.stageGestures(motion: StageMotion, onTap: State<(() -> Unit
             onDragCancel = { motion.release(0f) },
         ) { change, dragAmount ->
             tracker.addPosition(change.uptimeMillis, change.position)
-            motion.drag(dragAmount * turnPerPixel, change.positionChange().y * tiltPerPixel)
+            motion.drag(dragAmount.x * turnPerPixel, dragAmount.y * tiltPerPixel)
             change.consume()
         }
     }

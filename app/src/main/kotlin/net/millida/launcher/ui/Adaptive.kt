@@ -65,8 +65,7 @@ val LocalWideLayout = compositionLocalOf { false }
 @Composable
 fun ProvideWideLayout(content: @Composable () -> Unit) {
     val configuration = LocalConfiguration.current
-    val wide = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
-        configuration.screenWidthDp >= WIDE_MIN_WIDTH_DP
+    val wide = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     CompositionLocalProvider(LocalWideLayout provides wide) { ProvideCompactDensity(content) }
 }
 

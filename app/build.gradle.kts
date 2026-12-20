@@ -41,10 +41,9 @@ val lobbyShots = providers.gradleProperty("millida.shots").map { rootProject.fil
 val runtimeArchivePath = providers.gradleProperty("millida.runtimeArchive")
     .getOrElse("../dist/millida-runtime-arm64.zip")
 
-// 64-bit ARM alone unless asked otherwise: the 32-bit build joins a release only
-// once its runtime is published, since an application that installs on a phone
-// and then finds no Java for it is worse than one that does not install.
-val gameAbis = providers.gradleProperty("millida.abis").getOrElse("arm64-v8a")
+// Package both ARM ABIs. 32-bit devices use the dedicated ARMv7 runtime manifest;
+// that runtime has fewer Java versions available than the 64-bit pack.
+val gameAbis = providers.gradleProperty("millida.abis").getOrElse("arm64-v8a,armeabi-v7a")
     .split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
 android {
