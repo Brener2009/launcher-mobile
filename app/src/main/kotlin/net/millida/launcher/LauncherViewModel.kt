@@ -2119,7 +2119,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      * Joining a server is the same launch with one extra argument, so the button
      * on a server card leads to the game itself instead of to a copied address.
      */
-    fun playOnAddress(address: String, name: String = "Millida") {
+    fun playOnAddress(address: String, name: String = "BlockPort") {
         OwnServers.of(null, address)?.let { own ->
             playOwnServer(own)
             return
