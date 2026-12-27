@@ -72,7 +72,7 @@ fun bedrockAddServerUri(name: String, address: BedrockAddress): String {
         .joinToString("")
         .replace(Regex("\\s+"), " ")
         .take(40)
-        .ifEmpty { "Millida" }
+        .ifEmpty { "BlockPort" }
     return "minecraft://?addExternalServer=$label|${address.host}:${address.port}"
 }
 
