@@ -97,9 +97,7 @@ fun MoreScreen(state: UiState, model: LauncherViewModel, modifier: Modifier = Mo
     if (newsOpen) McNewsSheet(model, onDismiss = { newsOpen = false })
 
     MScreen(modifier = modifier, title = tr("Ещё"), spacing = HUB_GAP) {
-        item(key = "more-account") {
-            AccountPlate(state, onOpen = { model.open(Screen.ACCOUNT) }, modifier = stepIn())
-        }
+        // No Millida account panel: BlockPort does not offer Millida sign-in.
         item(key = "more-social") {
             Row(stepIn(), horizontalArrangement = Arrangement.spacedBy(HUB_GAP)) {
                 HeroTile(friends, MHeroTone.Wardrobe, open, Modifier.weight(1f))
