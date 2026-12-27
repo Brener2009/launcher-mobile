@@ -750,7 +750,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 memoryOverrideMb = prefs.memoryOverrideMb,
                 windowLayer = prefs.windowLayer,
                 themeMode = prefs.themeMode,
-                onboarding = !prefs.onboardingDone,
+                onboarding = false,
                 lowMemoryNotice = if (prefs.lowMemoryNoticeHidden) null else MemoryTuning.lowMemory(container.deviceMemory()),
                 bundledRuntime = container.bundledRuntime,
                 wallpaperPath = prefs.wallpaperPath,
@@ -775,11 +775,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         // Both are quiet on purpose: a launcher that cannot reach the channel
         // still has to start.
         viewModelScope.launch { SelfInstallEvents.events.collect { notice(it.text, it.isError) } }
-        checkUpdate()
-        openWhatsNewIfDue()
-        installBundledRuntime()
+        // BlockPort is a Bedrock hand-off app: no Millida self-update, news, or Java runtime is started.
         viewModelScope.launch {
-            val signedIn = millidaReady()
+            val signedIn = false // Millida sign-in is deliberately not part of this fork.
             runTask(tr("Читаем данные лаунчера"), silent = true) {
                 val profiles = profileWrites.withLock {
                     try {
@@ -808,38 +806,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                         guestAllowed = LoginGate.guestAllowed(prefs.millidaEver),
                     )
                 }
-                val start = LoginGate.atStart(
-                    active = active?.kind,
-                    signedIn = signedIn,
-                    firstRun = prefs.firstRun,
-                    hasGame = accounts.any { FirstRunGameStep.isGameAccount(it.kind) },
-                )
-                when (start) {
-                    LoginGate.Start.LOBBY -> Unit
-                    LoginGate.Start.SIGN_IN -> state.update { it.copy(loginGate = true) }
-                    LoginGate.Start.GAME_STEP -> state.update { it.copy(gameStep = true) }
-                    LoginGate.Start.SESSION_LOST -> {
-                        leaveToLogin()
-                        notice(tr("Сессия истекла — войди заново"), isError = true)
-                    }
-                }
+                // No Millida login gate or Microsoft account step is shown in BlockPort.
+                state.update { it.copy(loginGate = false, gameStep = false, guestAllowed = true, millidaSignedIn = false) }
             }
             state.update { it.copy(profilesLoaded = true) }
-            withContext(Dispatchers.IO) { container.millidaAuth.pendingLogin() }?.let(::resumeMillidaLogin)
-            container.telemetry.appStarted()
-            state.value.let { now ->
-                container.telemetry.firstScreen(
-                    when {
-                        now.loginGate -> "login"
-                        now.gameStep -> "game_step"
-                        else -> now.screen.name.lowercase()
-                    },
-                )
-            }
-            refreshVersions()
-            refreshRenderers()
-            refreshRuntimeManifest()
-            if (signedIn) refreshPortal()
+            // No Millida authentication resume, telemetry, or Java runtime metadata requests.
         }
         viewModelScope.launch {
             combine(appResumed, state.map { it.millidaSignedIn }) { resumed, signedIn -> resumed && signedIn }
@@ -2307,27 +2278,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      * no choice made the launcher takes the one that is ready, and sends the
      * player to the screen when neither is.
      */
-    fun openBedrockServer(address: String, name: String = "Millida") {
-        when (prefs.bedrockMode) {
-            Prefs.BEDROCK_OFFICIAL -> playOnBedrockEdition(address, name)
-            Prefs.BEDROCK_OWN -> playBedrockThroughBridge(address, name)
-            else -> when {
-                bedrockInstalled(getApplication()) -> playOnBedrockEdition(address, name)
-                BedrockBridge(container.layout.root).installed() -> playBedrockThroughBridge(address, name)
-                else -> {
-                    refreshBedrock()
-                    open(Screen.BEDROCK)
-                    notice(tr("Выбери, чем открывать Bedrock-серверы"), tone = ToastTone.Info)
-                }
-            }
-        }
+    fun openBedrockServer(address: String, name: String = "BlockPort") {
+        playOnBedrockEdition(address, name)
     }
 
     /**
      * The Bedrock client is a separate application, so the launcher stops at
      * handing over the address - and says plainly when it cannot.
      */
-    fun playOnBedrockEdition(address: String, name: String = "Millida") {
+    fun playOnBedrockEdition(address: String, name: String = "BlockPort") {
         val parsed = parseBedrockAddress(address)
         if (parsed == null) {
             notice(tr("Не разобрал адрес Bedrock: {address}", address), isError = true)
@@ -3727,7 +3686,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      * knocks before the translator listens shows "connection refused", and the
      * player blames the launcher.
      */
-    fun playBedrockThroughBridge(address: String, name: String = "Millida") {
+    fun playBedrockThroughBridge(address: String, name: String = "BlockPort") {
         val parsed = parseBedrockAddress(address)
         if (parsed == null) {
             notice(tr("Не разобрал адрес Bedrock: {address}", address), isError = true)
@@ -4143,6 +4102,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         modsChecked: Boolean = false,
         networkChecked: Boolean = false,
     ) {
+        notice(tr("BlockPort abre Minecraft Bedrock instalado. El inicio de Minecraft Java está desactivado."), isError = true)
+        return
         if (playJob?.isActive == true) {
             notice(tr("Игра уже готовится"), isError = true)
             return
