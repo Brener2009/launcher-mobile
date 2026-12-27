@@ -113,6 +113,7 @@ import net.millida.launcher.ui.CabinetScreen
 import net.millida.launcher.ui.CatalogScreen
 import net.millida.launcher.ui.ChatScreen
 import net.millida.launcher.ui.FriendsScreen
+import net.millida.launcher.ui.BedrockCosmeticsScreen
 import net.millida.launcher.ui.BedrockHomeScreen
 import net.millida.launcher.ui.HostingManageScreen
 import net.millida.launcher.ui.HostingScreen
@@ -400,7 +401,7 @@ private data class Tab(val screen: Screen, val label: String, val icon: MillidaI
 private val tabs get() = listOf(
     Tab(Screen.HOME, tr("Bedrock"), MIcons.blocks),
     Tab(Screen.CATALOG, tr("Каталог"), MIcons.catalog),
-    Tab(Screen.SKINS, tr("Персонаж"), MIcons.character),
+    Tab(Screen.SKINS, tr("Cosméticos"), MIcons.blocks),
     Tab(Screen.SHOP, tr("Магазин"), MIcons.shop),
     Tab(Screen.MORE, tr("Ещё"), MIcons.more),
 )
@@ -647,7 +648,7 @@ private fun ScreenFor(screen: Screen, state: UiState, model: LauncherViewModel) 
         Screen.ACCOUNT -> AccountScreen(state, model)
         Screen.MORE -> MoreScreen(state, model)
         Screen.SETTINGS -> SettingsScreen(state, model)
-        Screen.SKINS -> SkinsScreen(state, model)
+        Screen.SKINS -> BedrockCosmeticsScreen(state, model)
         Screen.HOSTING ->
             if (state.remoteUi) RemoteScreen("hosting-servers", model) { HostingScreen(state, model) } else HostingScreen(state, model)
         Screen.BEDROCK -> BedrockScreen(state, model)
