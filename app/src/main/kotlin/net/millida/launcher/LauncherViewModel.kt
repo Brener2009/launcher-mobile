@@ -4102,8 +4102,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         modsChecked: Boolean = false,
         networkChecked: Boolean = false,
     ) {
-        notice(tr("BlockPort abre Minecraft Bedrock instalado. El inicio de Minecraft Java está desactivado."), isError = true)
-        return
+        if (BuildConfig.APPLICATION_ID.startsWith("com.brener2009.blockport")) {
+            notice(tr("BlockPort abre Minecraft Bedrock instalado. El inicio de Minecraft Java está desactivado."), isError = true)
+            return
+        }
         if (playJob?.isActive == true) {
             notice(tr("Игра уже готовится"), isError = true)
             return
