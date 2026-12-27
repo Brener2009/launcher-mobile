@@ -132,7 +132,7 @@ fun MoreScreen(state: UiState, model: LauncherViewModel, modifier: Modifier = Mo
         }
         item(key = "more-version") {
             Text(
-                "Millida Mobile ${state.appVersion}",
+                "BlockPort ${state.appVersion}",
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp),
