@@ -792,7 +792,7 @@ private const val PREMIUM_DOCK_ALPHA = 0.35f
 @Composable
 fun MillidaTheme(
     dark: Boolean = isSystemInDarkTheme(),
-    accentId: String = "green",
+    accentId: String = "blue",
     premium: Boolean = false,
     /** The player's text size on top of the system's, in percent (desktop a11y.ts: 100/115/130/150). */
     textScale: Int = 100,
