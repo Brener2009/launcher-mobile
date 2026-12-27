@@ -100,7 +100,7 @@ private val SEARCH_WORDS get() = mapOf(
     "account" to tr("Аккаунт Баланс кошелёк деньги пополнить рубли Видно в профиле приватность Игровая активность") + " " +
         tr("Серверы Часы в игре Список друзей Достижения Маркет Эмоции вдвоём Кто может звать") + " " +
         tr("Статистика использования телеметрия данные"),
-    "update" to tr("Обновления Millida Mobile версия"),
+    "update" to tr("Обновления BlockPort версия"),
     "storage" to tr("Хранилище Кэш Копии модов очистить место"),
     "advanced-layer" to tr("Дополнительно Оконный слой"),
     "advanced-runtime" to tr("Дополнительно Рантайм Java"),
@@ -688,13 +688,12 @@ private fun CloudSection(state: UiState, model: LauncherViewModel, modifier: Mod
     SettingsSection(tr("ОБЛАКО СБОРОК"), modifier) {
         if (!state.millidaSignedIn) {
             MListRow(
-                title = tr("Нужен вход Millida"),
-                subtitle = tr("Сборки ездят между телефоном и ПК"),
+                title = tr("Sincronización en nube no disponible"),
+                subtitle = tr("Esta función heredada depende de los servicios de Millida"),
                 icon = MIcons.lock,
                 plate = false,
             )
-            Spacer(Modifier.height(8.dp))
-            MPrimaryButton(tr("Войти"), onClick = model::loginMillida, icon = MIcons.login, size = MButtonSize.Small)
+            SettingHint(tr("BlockPort no solicita ni inicia sesión de Millida."))
         } else {
             CloudControls(state, model)
         }
@@ -809,18 +808,18 @@ private fun UpdateSection(state: UiState, model: LauncherViewModel, modifier: Mo
     }
 
     SettingsSection(tr("ОБНОВЛЕНИЯ"), modifier) {
-        SettingHead("Millida Mobile", state.appVersion)
+        SettingHead("BlockPort", state.appVersion)
         Spacer(Modifier.height(6.dp))
         SettingHint(tr("Не является официальным продуктом Minecraft. Не одобрено Mojang или Microsoft и не связано с ними. Minecraft — товарный знак Mojang Synergies AB / Microsoft; все права на игру принадлежат их владельцам."))
         Spacer(Modifier.height(10.dp))
         if (!BuildConfig.SELF_UPDATE) {
-            SettingHint(tr("Обновления приходят через RuStore"))
+            SettingHint(tr("Para actualizar BlockPort, usa la última compilación publicada en GitHub Actions."))
             Spacer(Modifier.height(10.dp))
-            MSecondaryButton(
-                tr("Открыть в RuStore"),
-                onClick = { model.checkUpdate(manual = true) },
+            val context = LocalContext.current
+            MTextButton(
+                tr("Abrir compilaciones de GitHub"),
+                onClick = { model.openLinkOrNotice(context, "https://github.com/Brener2009/launcher-mobile/actions") },
                 icon = MIcons.externalLink,
-                size = MButtonSize.Small,
             )
             if (BuildConfig.PD_CONSENT) {
                 val context = LocalContext.current
@@ -1048,7 +1047,7 @@ private fun DeviceSection(state: UiState, model: LauncherViewModel, modifier: Mo
         MTextButton(
             tr("Скопировать"),
             onClick = {
-                clipboard.setText(AnnotatedString("Millida Mobile ${state.appVersion} · ${state.deviceReport}"))
+                clipboard.setText(AnnotatedString("BlockPort ${state.appVersion} · ${state.deviceReport}"))
                 model.notice(tr("Скопировано — вставь в чат поддержки"))
             },
             icon = MIcons.copy,
