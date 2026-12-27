@@ -52,7 +52,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "net.millida.launcher"
+        applicationId = "com.brener2009.blockport"
         minSdk = 26
         targetSdk = 35
         versionCode = releaseVersionCode
@@ -62,9 +62,9 @@ android {
         }
         // The launcher is landscape-only, like the game and the desktop lobby.
         manifestPlaceholders["launcherOrientation"] = "sensorLandscape"
-        buildConfigField("boolean", "SELF_UPDATE", "true")
+        buildConfigField("boolean", "SELF_UPDATE", "false")
         buildConfigField("boolean", "OFFLINE_LOGIN", "true")
-        buildConfigField("boolean", "OTHER_STORE_LINKS", "true")
+        buildConfigField("boolean", "OTHER_STORE_LINKS", "false")
         buildConfigField("boolean", "PD_CONSENT", "false")
         // Test-only hooks (offline nick, scripted pack runs, stand override); on in debug and preview.
         buildConfigField("boolean", "TEST_HOOKS", "false")
