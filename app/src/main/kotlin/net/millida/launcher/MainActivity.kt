@@ -113,7 +113,7 @@ import net.millida.launcher.ui.CabinetScreen
 import net.millida.launcher.ui.CatalogScreen
 import net.millida.launcher.ui.ChatScreen
 import net.millida.launcher.ui.FriendsScreen
-import net.millida.launcher.ui.HomeScreen
+import net.millida.launcher.ui.BedrockHomeScreen
 import net.millida.launcher.ui.HostingManageScreen
 import net.millida.launcher.ui.HostingScreen
 import net.millida.launcher.ui.MilliHost
@@ -253,29 +253,7 @@ class MainActivity : ComponentActivity() {
                             ScreenWave(state.screen, state.accentId)
                                 if (!state.onboarding) CallLayer(state, model)
                                 AmbientLayer(state, model)
-                                if (state.onboarding) {
-                                    val supportState by model.support.state.collectAsState()
-                                    Onboarding(
-                                        state.bundledRuntime,
-                                        onDone = model::finishOnboarding,
-                                        onTour = {
-                                            model.finishOnboarding()
-                                            model.ambient.startTour()
-                                        },
-                                        stats = supportState.anonymousStats,
-                                        onStats = model.support::setAnonymousStats,
-                                        onAnswers = model::sendSurvey,
-                                    )
-                                    if (modals.layers.isEmpty()) ToastHost(state, model, barShown = false, atTop = false)
-                                }
-                                if (state.loginGate && !state.onboarding) {
-                                    LoginScreen(state, model, onLeave = { moveTaskToBack(true) })
-                                    if (modals.layers.isEmpty()) ToastHost(state, model, barShown = false, atTop = false)
-                                }
-                                if (state.gameStep && !state.onboarding && !state.loginGate) {
-                                    GameAccountStep(state, model, onLeave = { moveTaskToBack(true) })
-                                    if (modals.layers.isEmpty()) ToastHost(state, model, barShown = false, atTop = false)
-                                }
+                                // Millida onboarding and sign-in screens are intentionally not part of BlockPort.
                                 state.releaseNotes?.let { notes ->
                                     WhatsNewDialog(state.appVersion, notes, onClose = model::closeWhatsNew)
                                 }
@@ -420,7 +398,7 @@ class MainActivity : ComponentActivity() {
 private data class Tab(val screen: Screen, val label: String, val icon: MillidaIcon)
 
 private val tabs get() = listOf(
-    Tab(Screen.HOME, tr("Играть"), MIcons.home),
+    Tab(Screen.HOME, tr("Bedrock"), MIcons.blocks),
     Tab(Screen.CATALOG, tr("Каталог"), MIcons.catalog),
     Tab(Screen.SKINS, tr("Персонаж"), MIcons.character),
     Tab(Screen.SHOP, tr("Магазин"), MIcons.shop),
@@ -657,7 +635,7 @@ private val Screen.keepsState: Boolean
 @Composable
 private fun ScreenFor(screen: Screen, state: UiState, model: LauncherViewModel) {
     when (screen) {
-        Screen.HOME -> HomeScreen(state, model)
+        Screen.HOME -> BedrockHomeScreen(state, model)
         Screen.BUILD -> BuildScreen(state, model)
         Screen.SERVERS -> ServersScreen(state, model)
         Screen.CATALOG ->
