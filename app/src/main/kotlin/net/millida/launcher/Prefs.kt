@@ -16,7 +16,7 @@ import net.millida.launcher.ui.isCustomAccent
 import net.millida.launcher.ui.isKnownAccent
 
 class Prefs(private val context: Context) {
-    private val store = context.getSharedPreferences("millida-settings", Context.MODE_PRIVATE)
+    private val store = context.getSharedPreferences("blockport-settings", Context.MODE_PRIVATE)
 
     /** A prepared game waiting for the player to come back to the launcher; outlives the process. */
     var heldStart: HeldStart?
@@ -120,7 +120,7 @@ class Prefs(private val context: Context) {
      * whatever is ready.
      */
     var bedrockMode: String
-        get() = store.getString(KEY_BEDROCK_MODE, BEDROCK_ASK) ?: BEDROCK_ASK
+        get() = store.getString(KEY_BEDROCK_MODE, BEDROCK_OFFICIAL) ?: BEDROCK_OFFICIAL
         set(value) = store.edit().putString(KEY_BEDROCK_MODE, value).apply()
 
     /** Light, dark, or whatever the phone itself is set to. */
@@ -510,7 +510,7 @@ class Prefs(private val context: Context) {
         private const val KEY_LANGUAGE = "language"
         private const val KEY_ACCENT = "accent"
         private const val KEY_ACCENT_CUSTOM = "accent-custom"
-        private const val ACCENT_DEFAULT = "green"
+        private const val ACCENT_DEFAULT = "blue"
         const val THEME_SYSTEM = "system"
         const val THEME_DARK = "dark"
         const val THEME_LIGHT = "light"
