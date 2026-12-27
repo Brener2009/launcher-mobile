@@ -238,7 +238,7 @@ internal fun LazyGridScope.characterSection(tab: CharacterTab, panel: CharacterP
         CharacterTab.SKIN -> skinSection(panel)
         CharacterTab.CAPE -> capeSection(panel)
         CharacterTab.HEAD, CharacterTab.BODY, CharacterTab.BACK, CharacterTab.PETS, CharacterTab.EMOTES ->
-            cosmeticItemsSection(panel, tab.section.orEmpty())
+            full("personal-cosmetics-empty") { MEmptyState(MIcons.shirt, "Cosméticos disponibles próximamente") }
         CharacterTab.LOOKS -> looksSection(panel)
         CharacterTab.SHOP -> Unit
     }
