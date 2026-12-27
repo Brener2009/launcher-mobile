@@ -522,6 +522,7 @@ internal fun LobbyStage(
                     .background(MillidaPixel.textShadow),
             )
         }
+        VoxelParallaxBackground(motionOn = state.wallpaperMotion, modifier = Modifier.fillMaxSize())
         // The New Year over the scene and behind the figure (desktop FestiveLayer): snow, a garland, fireworks on the 31st.
         state.festive?.let { festive -> FestiveLayer(festive, snow = state.festiveSnow, modifier = Modifier.fillMaxSize()) }
         if (window == null) {
